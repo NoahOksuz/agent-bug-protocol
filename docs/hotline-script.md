@@ -43,6 +43,8 @@ Bug `delivery_threshold`. It's already in Cognee memory (Zendesk #3), so this ca
 | **Ava** | *(likely)* "What happened when you pressed Checkout?" |
 | **You** | "It crashed. It said 'Something went wrong' and gave me an error number." |
 
+**⚠️ The order matters.** Choose **Standard delivery first**, then add the Coffee Beans. If Ava asks "before or after", answer **"before: I picked Standard delivery, then added the coffee beans"**. Chosen after, the shop correctly gives free delivery, and ABP will say "not reproduced".
+
 **Expected result:** reproduced, with the `OrderTotalMismatch` Error ID matched, and the amber known-issue banner reading "Zendesk #3".
 
 ---

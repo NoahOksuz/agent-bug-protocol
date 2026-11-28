@@ -389,12 +389,12 @@ def customer_reply(verdict: Verdict, complaint: str, steps: ReproSteps, outcome:
                 detail = f" — it's {code} with a zero; it looks like the letter O was typed instead ({typed})"
             elif "1" in code:
                 detail = f" — it's {code} with the number one; it looks like {typed} was typed instead"
-            msg = (f"Hi there, thanks for getting in touch and for the recording! We had a close look, and the "
+            msg = (f"Hi there, thanks for getting in touch and for your report! We had a close look, and the "
                    f"code that was entered isn't quite right{detail}. Codes are case-sensitive and the current "
                    f"one is always listed on our Help page. If you enter {code}, the discount should apply straight away.")
         else:
             why = _first_sentence(r.notes, 300) or _first_sentence(r.observed, 300)
-            msg = (f"Hi there, thanks for getting in touch and for the recording! We followed your steps and "
+            msg = (f"Hi there, thanks for getting in touch and for your report! We followed your steps and "
                    f"what you saw is actually how the shop is designed to behave"
                    + (f": {why[0].lower() + why[1:] if why and not why[:2].isupper() else why}" if why else ".")
                    ).rstrip()
@@ -414,7 +414,7 @@ def customer_reply(verdict: Verdict, complaint: str, steps: ReproSteps, outcome:
                     f"\"{_first_sentence(steps.error_text, 120)}\" if you try again now?")
     else:
         question = "Could you let us know which browser and device you were using when this happened?"
-    return (f"Hi there, thanks for the recording, and sorry for the trouble. We followed your exact steps "
+    return (f"Hi there, thanks for your report, and sorry for the trouble. We followed your exact steps "
             f"and on our side everything worked as expected, so we'd like to dig a little deeper. {question}"
             f"{ref} We'll take it from there.")
 

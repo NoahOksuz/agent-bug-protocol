@@ -1265,13 +1265,15 @@ function renderHead(running, activeIdx) {
 function renderKnownIssue() {
   const ki = job.known_issue, el = $("#jhKnown");
   if (!el) return;
-  el.hidden = !ki;
-  if (!ki) return;
+  // a memory match only counts once the replay reproduces the bug; a not-reproduced / not-a-bug job hides it
+  const v = verdictOf(job);
+  el.hidden = !ki || (v && v !== "reproduced");
+  if (el.hidden) return;
   const n = +ki.count || 2, ord = n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n % 10] || "th"));
   const url = typeof safeUrl === "function" ? safeUrl(ki.ticket_url) : ki.ticket_url;
   const tk = ki.ticket_id ? (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Zendesk #${esc(ki.ticket_id)}</a>` : `Zendesk #${esc(ki.ticket_id)}`) : "";
   const src = ki.source === "cognee" ? "Matched by Cognee memory" : ki.source === "signature" ? "Matched by identical server error signature" : "Matched by similar-report matcher (Cognee not configured)";
-  setHtml("jhKnown", `<b>Known issue · ${esc(ord)} report</b>${tk ? ` · ${tk}` : ""} — same as earlier report <span class="mono">${esc(ki.matched_job_id || "")}</span>${ki.matched_complaint ? `: “${esc(ki.matched_complaint.slice(0, 140))}”` : ""}${ki.confirmed ? " · confirmed by replay" : ""}<span class="kisrc">${esc(src)}${ki.explanation ? ` · ${esc(ki.explanation)}` : ""}</span>`);
+  setHtml("jhKnown", `<b>${ki.confirmed ? "Known issue" : "Possible known issue"} · ${esc(ord)} report</b>${tk ? ` · ${tk}` : ""} — same as earlier report <span class="mono">${esc(ki.matched_job_id || "")}</span>${ki.matched_complaint ? `: “${esc(ki.matched_complaint.slice(0, 140))}”` : ""}${ki.confirmed ? " · confirmed by replay" : ""}<span class="kisrc">${esc(src)}${ki.explanation ? ` · ${esc(ki.explanation)}` : ""}</span>`);
 }
 
 function renderSideBtn(running, activeIdx) {

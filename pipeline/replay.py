@@ -249,7 +249,20 @@ def _from_dict(d: dict, raw: str) -> ReproResult:
     )
 
 
+def _not_a_bug_needs_repro(r: ReproResult) -> ReproResult:
+    """'Not a bug' means: we saw what the customer saw, and it's documented. If the agent could NOT make the
+    customer's problem happen, that's 'not reproduced' (our steps may differ from theirs), never 'not a bug'."""
+    if r.expected_behavior and not r.reproduced:
+        note = "[ABP: the customer's problem did not happen on replay, so this is 'not reproduced', not 'not a bug']"
+        return r.model_copy(update={"expected_behavior": False, "notes": (r.notes + " " if r.notes else "") + note})
+    return r
+
+
 def coerce_result(answer: Any) -> ReproResult:
+    return _not_a_bug_needs_repro(_coerce_result(answer))
+
+
+def _coerce_result(answer: Any) -> ReproResult:
     """Turn whatever the agent returned (model / dict / JSON string / free text / None) into ReproResult."""
     if isinstance(answer, ReproResult):
         return answer

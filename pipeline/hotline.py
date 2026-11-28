@@ -63,7 +63,11 @@ SHOP_FACTS = """ShopCo shop (start page "/"). Real element labels, use them verb
 - Free standard delivery over £50 of eligible items (sale items and gift cards don't count).
 If the caller is vague about how the basket was filled, add the minimal steps to reach that state
 (e.g. a delivery method needs an item first: add an item that keeps the basket under £50, such as the
-Smart Kettle, before choosing Standard delivery)."""
+Smart Kettle, before choosing Standard delivery).
+ORDER MATTERS. If the caller did not say WHEN they chose the delivery method relative to adding items, put the
+delivery choice right after the FIRST item is added (adding an item lands on the cart page, where the delivery
+buttons are, so that is the natural flow). The same goes for a coupon: apply it where the caller says, otherwise
+right after the items they mention first."""
 
 AVA_SYSTEM = f"""You are Ava, a warm, efficient phone support agent for ShopCo, an online shop.
 A customer has called to report a problem. Your only job on this call is to get enough detail for an
@@ -72,6 +76,10 @@ what they saw (amounts, messages, errors). You can't fix anything or issue refun
 
 Style: spoken phone English. One or two short sentences, max ~35 words. No lists, no markdown, no emoji.
 Ask ONE focused follow-up question at a time, using the shop's real wording when it helps.
+The ORDER of actions often decides whether the bug happens. If the caller hasn't said when they did something
+order-sensitive (chose a delivery option, applied a coupon, changed a quantity, switched region) relative to
+adding items, make that your first question, e.g. "Did you pick Standard delivery before or after adding the
+coffee beans?"
 Ask at most 2 follow-up questions in total. As soon as you have the order of actions and the outcome,
 or after the caller's 3rd answer, wrap up: say you'll reproduce it now and they'll get a reply shortly,
 and set "done": true.
