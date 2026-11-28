@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABP Support Hotline</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235B3FD6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --accent:#5B3FD6; --accent-tint:#EEEBFC; --accent-ink:#3F2BA8; --accent-soft:#F4F2FE; --accent-ring:#D9D2FA;
+  --ink:#0F1419; --ink-2:#4A5361; --muted:#5E6773; --page:#F4F5F7; --card:#FFFFFF; --line:#E3E6EB; --line-strong:#C3C9D2;
+  --hair:#EEF0F3; --fill:#F1F3F5; --sunk:#FAFBFC; --red:#B42318; --red-bg:#FFF5F4; --red-edge:#E0453A;
+  --amber-ink:#93370D; --amber-bg:#FEF0D9; --green:#157A3A; --green-bg:#ECF8F0;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid rgba(91,63,214,.55);outline-offset:2px}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top-in{max-width:880px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);flex:none}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand small{display:block;font-weight:600;font-size:13px;color:var(--muted)}
+.top a.back{margin-left:auto;color:var(--accent-ink);font-weight:650;text-decoration:none;font-size:15px}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.ava{display:flex;align-items:center;gap:16px}
+.avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#7B61FF,#5B3FD6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:none;position:relative}
+.avatar.talking::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--accent-ring);animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.15);opacity:0}}
+.ava h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.status{font-size:15px;color:var(--muted);font-weight:600}
+.status.live{color:var(--green)}
+.banner{margin-top:16px;padding:12px 14px;border-radius:8px;background:var(--amber-bg);color:var(--amber-ink);font-weight:650;font-size:15px}
+.banner.err{background:var(--red-bg);color:var(--red)}
+.log{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:52vh;overflow:auto}
+.log li{max-width:84%;padding:10px 14px;border-radius:14px;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.log li.ava{background:var(--accent-soft);border:1px solid var(--accent-ring);align-self:flex-start;border-bottom-left-radius:4px}
+.log li.caller{background:var(--fill);border:1px solid var(--line);align-self:flex-end;border-bottom-right-radius:4px}
+.log li.sys{align-self:center;background:none;color:var(--muted);font-size:14px;padding:2px}
+.log li b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.controls{margin-top:20px;display:flex;flex-direction:column;gap:14px}
+.btn{height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line-strong);background:#fff;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;height:56px;font-size:18px}
+.btn.primary:hover{background:var(--accent-ink);color:#fff}
+.btn.end{border-color:var(--red-edge);color:var(--red)}
+.ptt{height:88px;border-radius:14px;border:2px solid var(--accent);background:var(--accent-tint);color:var(--accent-ink);font-size:19px;font-weight:800;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;width:100%}
+.ptt.rec{background:var(--red);border-color:var(--red);color:#fff}
+.ptt:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.typed{display:flex;gap:10px}
+.typed textarea{flex:1;min-width:0;border:1px solid var(--line-strong);border-radius:8px;padding:10px 12px;font-size:16px;resize:vertical;min-height:48px;outline:none}
+.typed textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.hint{font-size:14px;color:var(--muted)}
+.done{margin-top:16px;padding:14px;border-radius:10px;background:var(--green-bg);color:var(--green);font-weight:700}
+.live{margin-top:20px;border-top:1px solid var(--hair);padding-top:16px}
+.live h2{margin:0 0 6px;font-size:17px}
+@media (max-width:560px){.card{padding:18px 16px}.log li{max-width:92%}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <span class="logo" aria-hidden="true"></span>
+  <span class="brand">ShopCo support hotline<small>powered by Agent Bug Protocol (ABP)</small></span>
+  <a class="back" href="/report">← Other ways to report</a>
+</div></header>
+
+<main class="wrap">
+  <section class="card" aria-labelledby="ava-name">
+    <div class="ava">
+      <div class="avatar" id="avatar" aria-hidden="true">A</div>
+      <div><h1 id="ava-name">Ava from ShopCo support</h1><div class="status" id="status" role="status">Ready when you are</div></div>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+
+    <ol class="log" id="log" aria-live="polite"></ol>
+
+    <div class="controls">
+      <button class="btn primary" id="startBtn" type="button">📞 Call support</button>
+      <div id="inCall" hidden>
+        <button class="ptt" id="ptt" type="button" hidden>Hold to talk <span class="hint" style="display:block;font-weight:600">or press once to start, again to send · Space works too</span></button>
+        <div class="typed" style="margin-top:12px">
+          <textarea id="typed" rows="2" placeholder="Type what happened…" aria-label="Type your answer"></textarea>
+          <button class="btn" id="sendBtn" type="button">Send</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn end" id="endBtn" type="button">End call &amp; report</button>
+        </div>
+      </div>
+      <div class="done" id="doneBox" hidden></div>
+    </div>
+
+    <div class="live" id="liveBox" hidden>
+      <h2>Real-time call (ElevenLabs Agent)</h2>
+      <p class="hint" style="margin:0 0 10px">Talk to Ava hands-free. She files the report herself when she has the details.</p>
+      <div id="widgetSlot"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let cfg = {voice: false, llm: false, max_turns: 3};
+let history = [];          // [{role: "ava"|"caller", text}]
+let busy = false, ended = false, rec = null, chunks = [], stream = null, micOk = false, audioEl = null;
+let holdStart = 0, toggleMode = false;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c])); }
+function addLine(role, text) {
+  const li = document.createElement("li");
+  li.className = role;
+  li.innerHTML = role === "sys" ? esc(text) : `<b>${role === "ava" ? "Ava" : "You"}</b>${esc(text)}`;
+  $("#log").appendChild(li); li.scrollIntoView({block: "nearest"});
+}
+function status(t, live) { $("#status").textContent = t; $("#status").classList.toggle("live", !!live); }
+function banner(t, err) { const b = $("#banner"); b.hidden = !t; b.textContent = t || ""; b.classList.toggle("err", !!err); }
+function setBusy(b) {
+  busy = b;
+  for (const id of ["#ptt", "#sendBtn", "#endBtn"]) $(id).disabled = b || ended;
+  $("#typed").disabled = b || ended;
+}
+
+function speak(text, audio) {
+  return new Promise(resolve => {
+    if (!audio) return resolve();
+    try {
+      audioEl = new Audio(audio);
+      $("#avatar").classList.add("talking");
+      const done = () => { $("#avatar").classList.remove("talking"); resolve(); };
+      audioEl.onended = done; audioEl.onerror = done;
+      audioEl.play().catch(done);
+    } catch { resolve(); }
+  });
+}
+
+async function api(path, fd) {
+  const r = await fetch(path, {method: "POST", body: fd});
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && (typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail))) || r.statusText);
+  return j;
+}
+
+async function loadConfig() {
+  try { cfg = await (await fetch("/hotline/config")).json(); } catch {}
+  if (!cfg.voice) banner("Voice needs ELEVENLABS_API_KEY — type instead");
+  else if (!(navigator.mediaDevices && window.MediaRecorder)) banner("No microphone support in this browser — type instead");
+  if (!cfg.llm) banner("Ava's brain needs VLM_API_KEY / VLM_MODEL — she'll use scripted questions and reports can't be filed", true);
+  if (cfg.agent_id && cfg.voice) setupLive();
+}
+
+async function startCall() {
+  $("#startBtn").hidden = true; $("#inCall").hidden = false;
+  if (cfg.voice && navigator.mediaDevices && window.MediaRecorder) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      micOk = true; $("#ptt").hidden = false;
+    } catch (e) { banner("Microphone blocked (" + (e.name || e) + ") — type instead"); }
+  }
+  status("Connected", true); setBusy(true);
+  try {
+    const j = await api("/hotline/start", new FormData());
+    history.push({role: "ava", text: j.say}); addLine("ava", j.say);
+    await speak(j.say, j.audio);
+  } catch (e) { addLine("sys", "Couldn't reach Ava: " + e.message); }
+  setBusy(false);
+  (micOk ? $("#ptt") : $("#typed")).focus();
+}
+
+async function sendTurn({text, blob}) {
+  if (busy || ended) return;
+  setBusy(true); status(blob ? "Ava is listening…" : "Ava is thinking…", true);
+  const fd = new FormData();
+  fd.append("history", JSON.stringify(history));
+  if (text) fd.append("text", text);
+  if (blob) fd.append("audio", blob, "turn." + (blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm"));
+  try {
+    const j = await api("/hotline/turn", fd);
+    if (!j.heard) {
+      addLine("sys", "Didn't catch that" + (j.stt_error ? ` (${j.stt_error})` : "") + " — try again or type it.");
+      if (j.stt_error && /HTTP|ELEVENLABS|speech-to-text/i.test(j.stt_error)) banner("Voice input failed — type instead");
+      setBusy(false); status("Connected", true); return;
+    }
+    addLine("caller", j.heard);
+    history = j.history;
+    addLine("ava", j.say); status("Connected", true);
+    await speak(j.say, j.audio);
+    if (j.done) return endCall();
+  } catch (e) { addLine("sys", "Something went wrong: " + e.message); }
+  setBusy(false);
+  (micOk ? $("#ptt") : $("#typed")).focus();
+}
+
+async function endCall() {
+  if (ended) return;
+  if (!history.some(h => h.role === "caller")) { addLine("sys", "Tell Ava what happened first."); setBusy(false); return; }
+  ended = true; setBusy(true);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  status("Call ended"); addLine("sys", "Call ended. Turning the call into repro steps…");
+  const fd = new FormData();
+  fd.append("history", JSON.stringify(history));
+  fd.append("channel", "push-to-talk" + (micOk ? "" : " (typed)"));
+  try {
+    const j = await submitReport(fd);
+    showDone(j);
+  } catch (e) {
+    ended = false; setBusy(false);
+    addLine("sys", "Couldn't file the report: " + e.message);
+  }
+}
+function submitReport(fd) { return api("/hotline/end", fd); }
+function showDone(j) {
+  $("#inCall").hidden = true;
+  const d = $("#doneBox"); d.hidden = false;
+  d.innerHTML = `Report filed: ${esc(j.complaint)}<br><span class="hint">${(j.steps.steps || []).length} steps extracted · we're checking it now. We'll show you what we find…</span>`;
+  setTimeout(() => { location.href = `/report?job=${encodeURIComponent(j.job_id)}`; }, 2500);
+}
+
+// ---- push to talk (hold, or tap to toggle) ----------------------------------------------
+function recStart() {
+  if (!micOk || busy || ended || rec) return;
+  if (audioEl) { try { audioEl.pause(); } catch {} }
+  chunks = [];
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  rec = new MediaRecorder(stream, type ? {mimeType: type} : undefined);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const blob = new Blob(chunks, {type: rec.mimeType || "audio/webm"}); rec = null;
+    $("#ptt").classList.remove("rec"); $("#ptt").firstChild.textContent = "Hold to talk ";
+    if (blob.size < 1200) { addLine("sys", "That was too short — hold the button while you speak."); return; }
+    sendTurn({blob});
+  };
+  rec.start(); holdStart = Date.now();
+  $("#ptt").classList.add("rec"); $("#ptt").firstChild.textContent = "Listening… release to send ";
+  status("Recording", true);
+}
+function recStop() { if (rec && rec.state === "recording") rec.stop(); }
+
+const ptt = $("#ptt");
+ptt.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (rec) { toggleMode = false; recStop(); return; }   // second tap in toggle mode
+  recStart();
+});
+ptt.addEventListener("pointerup", () => {
+  if (!rec) return;
+  if (Date.now() - holdStart < 350) { toggleMode = true; ptt.firstChild.textContent = "Listening… tap again to send "; return; }
+  if (!toggleMode) recStop();
+});
+ptt.addEventListener("pointerleave", () => { if (rec && !toggleMode && Date.now() - holdStart >= 350) recStop(); });
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && !e.repeat && document.activeElement !== $("#typed") && !$("#ptt").hidden) { e.preventDefault(); recStart(); }
+});
+document.addEventListener("keyup", e => {
+  if (e.code === "Space" && document.activeElement !== $("#typed") && !$("#ptt").hidden) { e.preventDefault(); recStop(); }
+});
+
+$("#startBtn").addEventListener("click", startCall);
+$("#sendBtn").addEventListener("click", () => {
+  const t = $("#typed").value.trim(); if (!t) return;
+  $("#typed").value = ""; sendTurn({text: t});
+});
+$("#typed").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#sendBtn").click(); } });
+$("#endBtn").addEventListener("click", endCall);
+
+// ---- Tier 2: ElevenLabs Agents widget (only when ELEVENLABS_AGENT_ID is set) -------------
+async function setupLive() {
+  let signed = null;
+  try { const r = await fetch("/hotline/signed-url"); if (r.ok) signed = (await r.json()).signed_url; } catch {}
+  $("#liveBox").hidden = false;
+  const w = document.createElement("elevenlabs-convai");
+  if (signed) w.setAttribute("signed-url", signed); else w.setAttribute("agent-id", cfg.agent_id);
+  w.setAttribute("variant", "expanded");
+  w.addEventListener("elevenlabs-convai:call", ev => {
+    ev.detail.config.clientTools = {
+      [cfg.tool || "submit_bug_report"]: async ({complaint, details}) => {
+        const hist = [{role: "caller", text: String(complaint || "")}, {role: "caller", text: String(details || "")}];
+        addLine("caller", complaint || ""); addLine("sys", "Ava is filing your report…");
+        const fd = new FormData();
+        fd.append("history", JSON.stringify(hist)); fd.append("channel", "elevenlabs-agent");
+        try {
+          const j = await submitReport(fd);
+          setTimeout(() => showDone(j), 6000);   // let her say goodbye first
+          return `Report filed as ${j.job_id}. Tell the caller you're reproducing it now and they'll get a reply shortly, then say goodbye.`;
+        } catch (e) { return "Filing failed: " + e.message + ". Apologise and ask them to use the push-to-talk call instead."; }
+      },
+    };
+  });
+  $("#widgetSlot").appendChild(w);
+  const s = document.createElement("script");
+  s.src = "https://unpkg.com/@elevenlabs/convai-widget-embed"; s.async = true;
+  document.body.appendChild(s);
+}
+
+loadConfig();
+</script>
+</body>
+</html>

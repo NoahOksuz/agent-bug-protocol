@@ -1,0 +1,21 @@
+[project]
+name = "repro-agent"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "hai-agents>=1.7.1",
+    "httpx>=0.28.1",
+    "numpy>=2.5.5",
+    "openai>=3.60.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "playwright>=1.65.2",
+]

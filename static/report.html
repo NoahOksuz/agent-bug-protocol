@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShopCo · Report a problem</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235B3FD6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --accent:#5B3FD6; --accent-tint:#EEEBFC; --accent-ink:#3F2BA8; --accent-ring:#D9D2FA;
+  --ink:#0F1419; --ink-2:#4A5361; --muted:#5E6773; --page:#F4F5F7; --card:#FFFFFF; --line:#E3E6EB; --line-strong:#C3C9D2;
+  --hair:#EEF0F3; --sunk:#FAFBFC; --red:#B42318; --red-bg:#FFF5F4; --green:#157A3A; --green-bg:#ECF8F0;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top-in{max-width:880px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);flex:none}
+.brand{font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand small{display:block;font-weight:600;font-size:13px;color:var(--muted)}
+.wrap{max-width:880px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--ink-2);margin:0 0 24px}
+.choices{display:grid;grid-template-columns:1fr 1.5fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h2{margin:0 0 4px;font-size:19px}
+.card p{margin:0 0 16px;color:var(--ink-2);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:12px 18px;
+  background:var(--accent);color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--accent-ink)}
+.btn:disabled{background:var(--line-strong);cursor:not-allowed}
+.btn.full{width:100%}
+label.f{display:block;font-weight:650;font-size:14px;margin:0 0 6px}
+.drop{border:1.5px dashed var(--line-strong);border-radius:10px;padding:16px;text-align:center;background:var(--sunk);cursor:pointer;color:var(--ink-2);font-size:15px}
+.drop.on{border-color:var(--accent);background:var(--accent-tint);color:var(--accent-ink)}
+.drop input{display:none}
+textarea{width:100%;min-height:120px;border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;resize:vertical;background:#fff}
+textarea:focus,.drop:focus-within{outline:3px solid var(--accent-ring);outline-offset:1px}
+.or{text-align:center;color:var(--muted);font-size:13px;font-weight:650;margin:10px 0}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 14px}
+.err{background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.status{max-width:620px}
+.steps{list-style:none;padding:0;margin:18px 0 8px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--hair);color:var(--muted)}
+.steps li:last-child{border-bottom:0}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-strong);flex:none;margin-top:1px}
+.steps li.now{color:var(--ink);font-weight:650}
+.steps li.now .dot{border-color:var(--accent);border-top-color:transparent;animation:spin .9s linear infinite}
+.steps li.ok{color:var(--ink)}
+.steps li.ok .dot{background:var(--green);border-color:var(--green)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.steps li.now .dot{animation:none;border-top-color:var(--accent)}}
+.reply{background:var(--green-bg);border-radius:12px;padding:16px;margin-top:16px}
+.reply p{margin:0 0 10px}
+.ref{font-weight:700}
+audio{width:100%;margin-top:6px}
+@media (max-width:700px){.choices{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <span class="logo" aria-hidden="true"></span>
+  <span class="brand">ShopCo support<small>Something not working? Tell us and we'll check it straight away.</small></span>
+</div></header>
+
+<main class="wrap">
+  <section id="choose">
+    <h1>Report a problem</h1>
+    <p class="lede">Call us, or send a screen recording, a description, or both. Use whichever is easiest.</p>
+    <div class="choices">
+      <div class="card">
+        <h2>Call us</h2>
+        <p>Talk to Ava, our support assistant. Just tell her what happened.</p>
+        <a class="btn full" href="/hotline">📞 Call support</a>
+      </div>
+      <form class="card" id="form">
+        <h2>Send us a report</h2>
+        <p>A screen recording shows us exactly what happened. A few words are just as welcome.</p>
+        <div class="err" id="err" hidden></div>
+        <label class="f" for="video">Screen recording <span class="hint">(optional)</span></label>
+        <label class="drop" id="drop">
+          <input type="file" id="video" accept="video/*">
+          <span id="dropText">Choose a video, or drop it here</span>
+        </label>
+        <div class="or">AND / OR</div>
+        <label class="f" for="desc">What happened? <span class="hint">(optional)</span></label>
+        <textarea id="desc" placeholder="e.g. I added a Smart Kettle, chose Standard delivery, added Coffee Beans to get free delivery… but I was still charged £4.99 and checkout crashed."></textarea>
+        <p class="hint">Send at least one of the two.</p>
+        <button class="btn full" id="send" type="submit" disabled>Send report</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="track" class="card status" hidden>
+    <h1 id="trackTitle">Thanks, we're on it</h1>
+    <p class="lede" id="trackLede">Our assistant is retracing your steps on the shop right now. This usually takes about two minutes, and you can keep this page open.</p>
+    <ol class="steps" id="steps">
+      <li data-k="received"><span class="dot"></span><span>Report received</span></li>
+      <li data-k="understand"><span class="dot"></span><span>Understanding what happened</span></li>
+      <li data-k="retrace"><span class="dot"></span><span>Retracing your steps on the shop</span></li>
+      <li data-k="answer"><span class="dot"></span><span>Writing back to you</span></li>
+    </ol>
+    <div id="answer"></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const video = $("#video"), desc = $("#desc"), send = $("#send"), drop = $("#drop");
+
+function ready() { send.disabled = !(video.files.length || desc.value.trim()); }
+video.addEventListener("change", () => {
+  $("#dropText").textContent = video.files.length ? `✓ ${video.files[0].name}` : "Choose a video, or drop it here";
+  drop.classList.toggle("on", !!video.files.length); ready();
+});
+desc.addEventListener("input", ready);
+["dragover", "dragenter"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("on"); }));
+drop.addEventListener("dragleave", () => drop.classList.toggle("on", !!video.files.length));
+drop.addEventListener("drop", ev => {
+  ev.preventDefault();
+  if (ev.dataTransfer.files.length) { video.files = ev.dataTransfer.files; video.dispatchEvent(new Event("change")); }
+});
+
+$("#form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const fd = new FormData();
+  fd.append("complaint", desc.value.trim());
+  if (video.files.length) fd.append("video", video.files[0]);
+  fd.append("minimise", "true");
+  send.disabled = true; send.textContent = video.files.length ? "Uploading…" : "Sending…"; $("#err").hidden = true;
+  try {
+    const r = await fetch("/reports", {method: "POST", body: fd});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || "Something went wrong, please try again.");
+    history.replaceState(null, "", `/report?job=${encodeURIComponent(j.job_id)}`);
+    track(j.job_id);
+  } catch (e) {
+    $("#err").textContent = e.message; $("#err").hidden = false;
+    send.textContent = "Send report"; ready();
+  }
+});
+
+// customer-safe progress: only stages, the reply text, the voice note and the reference
+function phase(job) {
+  if (job.ticket && job.ticket.reply) return 4;
+  const s = job.stage;
+  if (s === "queued") return 1;
+  if (s === "keyframes" || s === "steps") return 2;
+  if (s === "replay" || s === "tickets" || s === "minimise") return 3;
+  return 3;
+}
+let timer;
+async function track(id) {
+  $("#choose").hidden = true; $("#track").hidden = false;
+  const tick = async () => {
+    let job;
+    try { job = await (await fetch(`/reports/${encodeURIComponent(id)}`)).json(); } catch { return; }
+    const p = phase(job);
+    document.querySelectorAll("#steps li").forEach((li, i) => {
+      li.className = i + 1 < p || (p === 4 && i === 3) ? "ok" : i + 1 === p ? "now" : "";
+    });
+    const t = job.ticket;
+    if (t && t.reply) {
+      clearInterval(timer);
+      $("#trackTitle").textContent = "We've looked into it";
+      $("#trackLede").textContent = "Here's what we found.";
+      const ref = (t.ticket_url || "").match(/tickets\/(\d+)/);
+      $("#answer").innerHTML = `<div class="reply"><p>${esc(t.reply)}</p>` +
+        (t.reply_audio ? `<audio controls src="/runs/${encodeURIComponent(id)}/${esc(t.reply_audio)}"></audio>` : "") +
+        (ref ? `<p class="ref">Your reference: #${esc(ref[1])}</p>` : "") + `</div>`;
+    } else if (job.stage === "error") {
+      clearInterval(timer);
+      $("#trackTitle").textContent = "Thanks, we've got your report";
+      $("#trackLede").textContent = "We couldn't check it automatically, so a member of our team will look at it and get back to you.";
+    }
+  };
+  await tick(); timer = setInterval(tick, 2500);
+}
+const qs = new URLSearchParams(location.search).get("job");
+if (qs) track(qs);
+</script>
+</body>
+</html>

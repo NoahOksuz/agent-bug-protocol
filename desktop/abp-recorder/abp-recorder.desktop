@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ABP Recorder
+Comment=Agent Bug Protocol: report a bug with the last 120 seconds of screen
+Exec=abp-recorder
+Icon=media-record
+Categories=Utility;
+X-KDE-StartupNotify=false

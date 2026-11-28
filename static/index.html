@@ -1,0 +1,2000 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Bug Protocol (ABP)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235B3FD6'/%3E%3Cg transform='translate(4 4)' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3'/%3E%3Cpath d='M4.5 4.5v3.8h3.8'/%3E%3Cpath d='M10.5 9.2l4.6 2.8-4.6 2.8z' fill='white'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* ======================================================================
+   Tokens (from the Claude Design hand-off)
+   ====================================================================== */
+:root{
+  --accent:#5B3FD6; --accent-tint:#EEEBFC; --accent-ink:#3F2BA8; --accent-soft:#F4F2FE; --accent-ring:#D9D2FA; --accent-ring2:#C9C0F5; --accent-mid:#A796EC;
+  --link:#4B32C3; --link-hover:#36238F;
+  --ink:#0F1419; --ink-2:#4A5361; --ink-3:#2B323C; --ink-4:#1C2128; --muted:#5E6773;
+  --page:#F4F5F7; --card:#FFFFFF; --line:#E3E6EB; --line-2:#D0D5DD; --line-strong:#C3C9D2; --dash:#C9CED6; --hair:#EEF0F3; --fill:#F1F3F5; --sunk:#FAFBFC;
+  --red:#B42318; --red-ink:#912018; --red-bg:#FFF5F4; --red-chip:#FDE8E6; --red-edge:#E0453A;
+  --amber-ink:#93370D; --amber-bg:#FEF0D9; --amber-hl:#FDE7B0; --amber-hl-ink:#7A2E0B;
+  --blue:#1D5BD8; --blue-ink:#1A4FB8; --blue-bg:#F2F6FE; --blue-chip:#E4EDFD; --blue-edge:#8CB0F4;
+  --grey-h:#3A424D; --grey-bg:#F7F8FA; --grey-edge:#B9C0CA;
+  --green:#157A3A; --green-ink:#11612F; --green-bg:#ECF8F0; --green-edge:#B7E2C4;
+  --dark:#1F242C;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--link)} a:hover{color:var(--link-hover)}
+code,.mono{font-family:var(--mono)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+summary{list-style:none;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+details[open]>summary .chev{transform:rotate(90deg)}
+.chev{transition:transform .15s;flex:none}
+:focus-visible{outline:3px solid rgba(91,63,214,.55);outline-offset:2px}
+.ic{flex:none;vertical-align:middle}
+
+/* ---------- motion (progress only; all off under prefers-reduced-motion) ---------- */
+@keyframes ra-spin{to{transform:rotate(360deg)}}
+@keyframes ra-pulse{0%{box-shadow:0 0 0 0 rgba(91,63,214,.5)}70%{box-shadow:0 0 0 9px rgba(91,63,214,0)}100%{box-shadow:0 0 0 0 rgba(91,63,214,0)}}
+@keyframes ra-breathe{0%,100%{box-shadow:0 0 0 4px rgba(91,63,214,.08)}50%{box-shadow:0 0 0 9px rgba(91,63,214,.16)}}
+@keyframes ra-blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+@keyframes ra-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.spin{animation:ra-spin .9s linear infinite}
+.spin.slow{animation-duration:1.8s}
+.ra-pulse{animation:ra-pulse 1.6s ease-out infinite}
+.ra-blink{animation:ra-blink 1.2s infinite}
+.lg .ra-blink:nth-child(2){animation-delay:.2s}.lg .ra-blink:nth-child(3){animation-delay:.4s}
+.ra-up{animation:ra-up .4s ease-out both}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* ======================================================================
+   Header
+   ====================================================================== */
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top-in{max-width:1440px;margin:0 auto;padding:16px clamp(16px,2.5vw,32px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
+.brand{order:1;flex:1 1 360px;min-width:0;display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none}
+.logo{flex:none;width:44px;height:44px;border-radius:11px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff}
+.brand-name{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.brand-tag{font-size:15px;color:var(--ink-2);margin-top:2px}
+.ints{order:3;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.int{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 9px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font-size:15px;font-weight:600;color:var(--ink-4);white-space:nowrap}
+.int.off{border:1.5px dashed var(--grey-edge);background:var(--grey-bg);color:var(--muted)}
+.int .sub{font-weight:500}
+.hdr-end{order:2;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mock{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;font-size:15px;font-weight:700;background:var(--dark);color:#fff}
+.mock.off{background:none;border:1px solid var(--line-2);color:var(--ink-2);font-weight:600}
+.shop{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:15px;color:var(--ink-2);text-decoration:none}
+a.shop:hover{color:var(--link-hover);text-decoration:underline}
+.shop svg{color:var(--muted);flex:none}
+.shop span{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ======================================================================
+   Page layout + sidebar
+   ====================================================================== */
+.page{max-width:1440px;margin:0 auto;padding:24px clamp(16px,2.5vw,32px) 64px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.side{flex:1 1 340px;max-width:340px;min-width:0;display:flex;flex-direction:column;gap:20px}
+main{flex:999 1 560px;min-width:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px}
+.newrep{padding:20px;display:flex;flex-direction:column;gap:18px}
+.newrep h2{margin:0;font-size:21px;font-weight:750;letter-spacing:-.01em}
+.field{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:15px;font-weight:650}
+textarea,input[type=text],input:not([type]){width:100%;border:1px solid var(--line-strong);border-radius:8px;background:#fff;padding:12px 14px;font-size:16px;line-height:1.45;outline:none}
+textarea{resize:vertical}
+textarea:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+#complaint{min-height:96px}
+#stepsJson,#editorText{font-family:var(--mono);font-size:15px;line-height:1.5;background:var(--sunk);padding:10px 12px}
+.drop{border:2px dashed var(--grey-edge);border-radius:10px;background:var(--sunk);padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop-ic{width:48px;height:48px;border-radius:50%;background:var(--accent-tint);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.drop-t{font-size:16px;font-weight:650}
+.drop-s{font-size:15px;color:var(--muted)}
+.vprev{position:relative;width:100%;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--ink);border:1px solid var(--line-2)}
+.vprev video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0F1419}
+.vrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:var(--ink-2)}
+.vrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{flex:none;width:32px;height:32px;border:0;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-2)}
+.icon-btn:hover{background:var(--fill)}
+details.paste{border-top:1px solid var(--hair);padding-top:14px}
+details.paste>summary{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650;color:var(--ink-3)}
+.paste-in{padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.chipbtn{height:38px;padding:0 14px;border:1px solid var(--line-strong);border-radius:999px;background:#fff;font-size:15px;font-weight:600;color:var(--ink-4);cursor:pointer}
+.chipbtn:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.hint{font-size:15px;color:var(--ink-2)}
+.opts{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--hair);padding-top:14px}
+.check{display:flex;align-items:flex-start;gap:10px;font-size:16px;font-weight:650;cursor:pointer}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.check small{display:block;font-size:15px;font-weight:400;color:var(--muted)}
+.submit,.runbtn{height:56px;border-radius:10px;font-size:19px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.submit{border:0;background:var(--accent);color:#fff;cursor:pointer}
+.submit:hover{background:var(--accent-ink)}
+.submit:disabled{opacity:.65;cursor:progress}
+.runbtn{border:2px solid var(--accent);background:var(--accent-tint);color:var(--accent-ink);cursor:default;gap:12px}
+.form-error{color:var(--red);font-size:15px;white-space:pre-wrap}
+.form-error:empty{display:none}
+.hist{padding:8px}
+.hist-h{padding:12px 12px 8px}
+.hist-h h2{margin:0;font-size:18px;font-weight:750}
+.history{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:460px;overflow:auto}
+.history a{display:flex;gap:12px;align-items:center;padding:12px;border-radius:8px;text-decoration:none;color:var(--ink)}
+.history a:hover{background:var(--fill)}
+.history a.active{background:var(--accent-soft);outline:2px solid var(--accent-ring)}
+.h-main{flex:1;min-width:0}
+.h-text{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-time{display:block;font-size:15px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-empty{padding:12px;font-size:15px;color:var(--muted)}
+.hchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:750;background:var(--fill);color:var(--ink-2)}
+.hchip i{width:8px;height:8px;border-radius:50%;background:currentColor;display:block}
+.hchip.reproduced{background:var(--red-chip);color:var(--red)}
+.hchip.not_a_bug{background:var(--blue-chip);color:var(--blue)}
+.hchip.run{background:var(--accent-tint);color:var(--accent)}
+.hchip.err{background:var(--red-chip);color:var(--red-ink)}
+
+/* ======================================================================
+   Idle state
+   ====================================================================== */
+.hero{background:#fff;border:1px solid var(--line);border-radius:12px;padding:40px 44px;display:flex;flex-direction:column;gap:18px;margin-bottom:28px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.eyebrow i{width:10px;height:10px;border-radius:50%;background:var(--accent);display:block}
+.hero h1{margin:0;font-size:40px;line-height:1.15;font-weight:800;letter-spacing:-.025em;max-width:820px}
+.hero p{margin:0;font-size:19px;line-height:1.55;color:var(--ink-2);max-width:720px}
+.hero .go{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:16px;color:var(--ink-3)}
+.hero .go svg{color:var(--accent)}
+.idle-h{margin:0 0 14px 54px;font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* ======================================================================
+   Job header
+   ====================================================================== */
+.jh{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin:0 0 20px 54px}
+.jh-l{flex:1 1 420px;min-width:0}
+.jh-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px;font-weight:650;color:var(--muted)}
+.jh-meta .btn{height:34px}
+.jh h1{margin:6px 0 0;font-size:27px;line-height:1.25;font-weight:750;letter-spacing:-.015em;overflow-wrap:anywhere}
+.jh-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kibanner{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f3c66b;color:#5c3d00;font-size:14px;line-height:1.45}
+.kibanner b{font-weight:800}.kibanner a{color:inherit;font-weight:700}.kibanner .kisrc{display:block;font-size:12px;opacity:.75;margin-top:2px}
+.spill{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;border-radius:999px;font-size:17px;font-weight:800;background:var(--fill);color:var(--ink-2);white-space:nowrap}
+.spill.run{background:var(--accent-tint);color:var(--accent-ink);font-weight:750}
+.spill.reproduced{background:var(--red-chip);color:var(--red)}
+.spill.not_a_bug{background:var(--blue-chip);color:var(--blue)}
+.spill.not_reproduced{background:var(--fill);color:var(--ink-2)}
+.spill.err{background:var(--red-chip);color:var(--red-ink)}
+.spill.done{background:var(--green-bg);color:var(--green-ink)}
+.notice{margin:0 0 16px 54px;padding:12px 16px;border-radius:10px;background:var(--red-bg);border:1px solid #F3C6C1;color:#3B1410;font-size:16px}
+
+/* ======================================================================
+   Pipeline: rail + cards
+   ====================================================================== */
+.pipeline{list-style:none;margin:0;padding:0}
+.stage{display:flex;gap:14px;scroll-margin-top:16px}
+.rail{flex:none;width:40px;display:flex;flex-direction:column;align-items:center}
+.node{position:relative;flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--muted);border:2px solid var(--line-strong);background:#fff;transition:background-color .3s,border-color .3s}
+.node.running{border:0;color:var(--accent);font-weight:800;animation:ra-pulse 1.6s ease-out infinite}
+.node.running svg.nring{position:absolute;left:0;top:0}
+.node.waiting{border:0;color:var(--accent)}
+.node.waiting svg.nring{position:absolute;left:0;top:0}
+.node.done{border:0;background:var(--accent);color:#fff}
+.node.error{border:0;background:var(--red);color:#fff;font-size:19px;font-weight:900}
+.node.skipped{border:2px dashed var(--grey-edge);background:var(--page);color:var(--muted)}
+.rail .line{flex:1;width:2px;background:var(--line-2);margin-top:4px;transition:background-color .3s}
+.stage[data-state=done] .line,.stage[data-state=skipped] .line{background:var(--accent)}
+.stage:last-child .line{display:none}
+
+.card{flex:1;min-width:0;margin-bottom:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;transition:border-color .3s,background-color .3s,box-shadow .3s}
+.ch{display:flex;align-items:flex-start;gap:12px 16px;flex-wrap:wrap}
+.ch-main{flex:1 1 320px;min-width:0}
+.ch h2{margin:0;font-size:22px;font-weight:750;letter-spacing:-.01em}
+.t-suffix{font-weight:500;color:var(--muted)}
+.ch-sub{margin:4px 0 0;font-size:16px;color:var(--ink-2)}
+.ch-end{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.cb{margin-top:16px}
+.cb:empty{display:none}
+.plain{font-size:15px;color:var(--muted)}
+.stage[data-state=skipped] .plain{font-weight:650;color:var(--ink-2)}
+
+/* pending + skipped: muted, dashed */
+.stage[data-state=pending] .card,.stage[data-state=skipped] .card{border:1px dashed var(--dash);background:var(--sunk);padding:15px 20px;margin-bottom:12px}
+.stage[data-state=pending] .ch,.stage[data-state=skipped] .ch{align-items:center}
+.stage[data-state=pending] .ch h2,.stage[data-state=skipped] .ch h2{font-size:19px;font-weight:650;color:var(--ink-3)}
+.stage[data-state=pending] .ch-sub,.stage[data-state=skipped] .ch-sub{margin-top:2px;color:var(--muted)}
+/* running */
+.stage[data-state=running] .card{border:2px solid var(--accent);padding:21px 23px 23px;animation:ra-breathe 2.6s ease-in-out infinite}
+.stage[data-state=running] .ch{align-items:center}
+.stage[data-state=running] .ch h2{font-size:24px;font-weight:800;letter-spacing:-.015em}
+.stage[data-variant=waiting] .card{animation:none}
+/* error */
+.stage[data-state=error] .card{border:2px solid var(--red-edge);padding:21px 23px}
+.stage[data-state=error] .ch h2{font-weight:800}
+/* verdict cards wear the verdict colour; their own banner replaces the header */
+.stage[data-kind=verdict][data-state=done] .ch{display:none}
+.stage[data-kind=verdict][data-state=done] .cb{margin-top:0}
+.stage[data-verdict=reproduced] .card{background:var(--red-bg);border:2px solid var(--red-edge);padding:26px 28px 24px}
+.stage[data-verdict=not_a_bug] .card{background:var(--blue-bg);border:2px solid var(--blue-edge);padding:26px 28px}
+.stage[data-verdict=not_reproduced] .card{background:var(--grey-bg);border:2px solid var(--grey-edge);padding:26px 28px}
+
+/* pills, buttons, chips */
+.pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;background:var(--fill);color:var(--ink-3);font-size:15px;font-weight:650;white-space:nowrap}
+.pill svg{color:var(--accent)}
+.pill.run{height:36px;padding:0 14px;background:var(--accent-tint);color:var(--accent-ink);font-weight:750}
+.pill.wait{height:36px;padding:0 14px;color:var(--ink-3);font-weight:750}
+.pill.wait svg{color:var(--ink-3)}
+.pill.err{background:var(--red-chip);color:var(--red-ink);font-weight:750}
+.pill.sev-high{background:var(--red-chip);color:var(--red-ink);font-weight:750}
+.pill.sev-normal{background:#FEF0C7;color:var(--amber-hl-ink);font-weight:750}
+.pill.sev-low{background:var(--fill);color:var(--ink-3);font-weight:750}
+.agent{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;background:#fff;font-family:var(--mono);font-size:15px;color:var(--ink-4);white-space:nowrap;max-width:100%}
+.agent svg{color:var(--ink-3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:15px;font-weight:650;color:var(--ink-4);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.btn.lg{height:44px;padding:0 18px;border-radius:10px;font-size:16px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:750}
+.btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff}
+.btn.dark{background:var(--dark);border-color:var(--dark);color:#fff;font-weight:750}
+.btn.dark:hover{background:#000;color:#fff}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--link)}
+.btn.ghost:hover{background:var(--accent-soft);color:var(--link-hover)}
+.btn.off{background:#E9EBEF;border-color:#E9EBEF;color:var(--muted);cursor:not-allowed;font-weight:750}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.fixcard{margin:0 0 16px 52px}
+.fixcard .pill.ok{background:var(--green-bg);color:var(--green-ink);font-weight:750}
+.fixcard .fx-line{margin:10px 0 0;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.fixcard .fx-ok{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--green-bg);border:1px solid var(--green-edge);color:var(--green-ink);font-weight:700;overflow-wrap:anywhere}
+.fixcard .fx-bad{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--red-bg);border:1px solid #F3C6C1;color:#3B1410;overflow-wrap:anywhere}
+.fixcard pre.diff{max-height:360px;overflow:auto;font-size:13px;line-height:1.45;background:#0F1419;color:#E6E1CF;padding:12px 14px;border-radius:8px;white-space:pre}
+.fixcard details summary{cursor:pointer;margin-top:12px;font-weight:650;color:var(--link)}
+@media (max-width:700px){.fixcard{margin-left:0}}
+.toggle{display:none}
+.toggle[aria-expanded=true] .chev{transform:rotate(90deg)}
+
+/* waiting copy / inline states */
+.wait{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:16px}
+.err-box{padding:14px 16px;border-radius:10px;background:var(--red-bg);border:1px solid #F3C6C1;font-size:17px;line-height:1.5;color:#3B1410;overflow-wrap:anywhere}
+.err-box details{margin-top:8px;font-size:15px}
+.err-box summary{font-weight:700;display:flex;align-items:center;gap:8px}
+.warn-box{padding:12px 16px;border-radius:10px;background:var(--amber-bg);border:1px solid #F3D6A8;color:var(--amber-ink);font-size:16px;margin-bottom:12px;overflow-wrap:anywhere}
+
+/* ---------- keyframes ---------- */
+.kf-strip{list-style:none;margin:0;padding:2px 2px 10px;display:flex;gap:12px;overflow-x:auto}
+.kf-strip li{flex:none}
+.kf{padding:0;border:0;background:none;text-align:left;display:flex;flex-direction:column;gap:6px;cursor:zoom-in}
+.kf-img{display:block;width:148px;height:93px;border-radius:8px;overflow:hidden;border:1px solid var(--line-2);background:var(--fill)}
+.kf-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.kf:hover .kf-img{border-color:var(--accent)}
+.kf-cap{font-size:15px;font-weight:650;color:var(--ink-4)}
+.kf-cap span{font-weight:400;color:var(--muted)}
+
+/* ---------- steps ---------- */
+.steps{list-style:none;margin:0;padding:0;column-width:340px;column-count:2;column-gap:36px}
+.steps li{break-inside:avoid;display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0;border-bottom:1px solid var(--hair)}
+.sn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:750;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.act{flex:none;width:100px;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);font-size:15px;font-weight:650}
+.act svg{color:var(--accent)}
+.tgt{flex:1;min-width:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.tgt code{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:5px;background:var(--fill);border:1px solid var(--line);font-size:15px;white-space:pre-wrap;word-break:break-all}
+.frame-link{flex:none;font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;cursor:pointer}
+.frame-link:hover{text-decoration:underline}
+.ea{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.ea div{padding:12px 14px;border-radius:10px;background:var(--grey-bg);border:1px solid var(--hair);font-size:16px;overflow-wrap:anywhere}
+.ea b{display:block;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+@media (max-width:700px){.ea{grid-template-columns:1fr}}
+.editor{margin-top:16px}
+.editor label{display:block;font-size:15px;font-weight:650;color:var(--ink-3)}
+#editorText{display:block;margin-top:6px;min-height:300px;border:2px solid var(--accent);border-radius:10px;padding:14px 16px;line-height:1.6;color:var(--ink)}
+.valid{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;color:var(--ink-3)}
+.valid.bad{color:var(--red)}
+.valid svg{flex:none}
+.edit-err{margin-top:6px;font-size:15px;color:var(--red);white-space:pre-wrap}
+.edit-err:empty{display:none}
+
+/* ---------- replay ---------- */
+.rp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);gap:20px;align-items:stretch}
+.browser{border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;background:#fff}
+.b-bar{height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:var(--fill);border-bottom:1px solid var(--line-2)}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line-strong);display:block}
+.b-url{flex:1;min-width:0;height:26px;padding:0 10px;border-radius:6px;background:#fff;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:14px;color:var(--ink-3);overflow:hidden;white-space:nowrap}
+.b-url.dim{color:var(--muted)}
+.b-url svg{flex:none;color:var(--muted)}
+.b-url span{overflow:hidden;text-overflow:ellipsis}
+.b-live{flex:none;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:800;letter-spacing:.06em;color:var(--accent-ink)}
+.b-live i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:block}
+.viewport{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;background:#fff}
+.viewport img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:top center;background:#fff;cursor:zoom-in}
+.v-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:var(--muted);font-size:16px;background:var(--grey-bg)}
+.step-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:14px;flex-wrap:wrap}
+.step-line .cur{font-size:18px;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.step-line .cur em{font-style:normal;font-weight:400;color:var(--ink-2)}
+.step-line .done-n{font-size:15px;color:var(--muted)}
+.segs{display:grid;gap:4px;margin-top:8px}
+.segs i{height:8px;border-radius:4px;background:var(--line);display:block}
+.segs i.on{background:var(--accent)}
+.segs i.cur{background:var(--accent-mid)}
+.logp{position:relative;min-height:260px}
+.logp-in{position:absolute;inset:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--sunk);overflow:hidden}
+.logp-h{flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.logp-h h3{margin:0;font-size:16px;font-weight:750}
+.logp-h span{font-size:15px;color:var(--muted)}
+.logp-scroll{flex:1 1 0;min-height:0;overflow-y:auto;display:flex;flex-direction:column-reverse}
+.logp-list{list-style:none;margin:0;padding:8px 6px 10px;display:flex;flex-direction:column;gap:2px}
+.lg{display:flex;gap:10px;padding:7px 8px;border-radius:6px}
+.lg .t{flex:none;width:36px;padding-top:2px;font-family:var(--mono);font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lg .m{flex:1;min-width:0;font-size:16px;line-height:1.4;color:var(--ink-4);overflow-wrap:anywhere}
+.lg:not(.now) .m{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lg.obs .m{color:var(--ink-2)}
+.lg.warn{background:var(--amber-bg)}
+.lg.warn .t,.lg.warn .m{color:var(--amber-ink)}
+.lg.warn .m{font-weight:700}
+.lg.now{padding:8px;background:var(--accent-tint)}
+.lg.now .t,.lg.now .m{color:var(--accent-ink)}
+.lg.now .m{font-weight:700}
+/* waiting for capacity */
+.wait-view{aspect-ratio:16/10;background:var(--grey-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+.ring{position:relative;width:84px;height:84px;flex:none}
+.ring .ring-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent-ink)}
+.wait-t{font-size:25px;font-weight:800;letter-spacing:-.015em;line-height:1.2}
+.wait-m{margin:0;max-width:460px;font-size:18px;line-height:1.45;color:var(--ink-3);overflow-wrap:anywhere}
+.wait-s{margin:0;max-width:460px;font-size:15px;line-height:1.45;color:var(--muted)}
+.attempts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.attempts li{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;background:var(--fill);font-size:15px;font-weight:600;color:var(--ink-3);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.attempts li.now{background:var(--accent-tint);color:var(--accent-ink);font-weight:700}
+.attempts li.now i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:block;flex:none}
+/* finished replay (compact) */
+.rp-done{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.rp-thumb{flex:none;width:288px;aspect-ratio:16/10;border-radius:8px;overflow:hidden;border:1px solid var(--line-strong);padding:0;background:var(--fill);cursor:zoom-in;display:block}
+.rp-thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:top;background:#fff}
+.rp-done-main{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.keylines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.keylines .lg .m{font-size:17px}
+.keylines .lg:not(.now) .m{-webkit-line-clamp:2}
+.shots-h{margin:16px 0 8px;font-size:15px;font-weight:650;color:var(--ink-2)}
+.shots{list-style:none;margin:0;padding:2px 2px 8px;display:flex;gap:10px;overflow-x:auto}
+.shots li{flex:none}
+.shot{padding:0;border:0;background:none;text-align:left;display:flex;flex-direction:column;gap:4px;cursor:zoom-in;font-size:15px;color:var(--muted)}
+.shot span.si{display:block;width:120px;height:75px;border-radius:6px;overflow:hidden;border:1px solid var(--line-2);background:var(--fill)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.shot:hover span.si{border-color:var(--accent)}
+.fulllog{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);max-height:340px;overflow:auto}
+.fulllog .logp-list{padding:8px 6px}
+.fulllog .lg:not(.now) .m{-webkit-line-clamp:unset;display:block}
+
+/* ---------- verdict ---------- */
+.vd{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.vd-main{flex:1 1 420px;min-width:0}
+.vd-eyebrow{font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.vd-title{margin:6px 0 0;display:flex;align-items:center;gap:14px;font-size:56px;line-height:1.05;font-weight:850;letter-spacing:-.03em;flex-wrap:wrap}
+.vd-sub{margin:12px 0 0;max-width:820px;font-size:19px;line-height:1.5}
+.vd-obs{margin-top:22px}
+.vd-obs h4{margin:0;font-size:15px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.vd-obs p{margin:6px 0 0;font-size:21px;line-height:1.5;overflow-wrap:anywhere}
+.reproduced .vd-eyebrow,.reproduced .vd-obs h4{color:var(--red-ink)}
+.reproduced .vd-title{color:var(--red)}
+.reproduced .vd-sub{color:#4A2420}
+.reproduced .vd-obs p{color:#1C1210}
+.not_a_bug .vd-eyebrow{color:var(--blue-ink)}
+.not_a_bug .vd-obs h4{color:var(--blue-ink)}
+.not_a_bug .vd-title{color:var(--blue)}
+.not_a_bug .vd-sub{color:#12223F;font-size:22px}
+.not_a_bug .vd-obs p{color:#12223F}
+.not_reproduced .vd-eyebrow,.not_reproduced .vd-obs h4{color:var(--ink-2)}
+.not_reproduced .vd-title{color:var(--grey-h);font-size:52px}
+.not_reproduced .vd-sub{color:var(--ink-4);font-size:20px}
+.not_reproduced .vd-obs p{color:var(--ink-4)}
+.bad{padding:1px 8px;border-radius:6px;background:var(--amber-hl);color:var(--amber-hl-ink);font-family:var(--mono);font-weight:700;white-space:nowrap}
+code.eid,mark.eid{background:none;padding:0;color:inherit;font-family:var(--mono);font-weight:700}
+.vd-fig{flex:none;margin:0;width:260px}
+.vd-fig button{display:block;width:100%;aspect-ratio:16/10;padding:0;border-radius:8px;overflow:hidden;border:1px solid #E8B4AE;background:#fff;cursor:zoom-in}
+.vd-fig img{display:block;width:100%;height:100%;object-fit:contain;object-position:top}
+.vd-fig figcaption{margin-top:8px;font-size:15px;color:#5C2B26}
+.not_a_bug .vd-fig button{border-color:#C9DAFA}.not_a_bug .vd-fig figcaption{color:var(--blue-ink)}
+.not_reproduced .vd-fig button{border-color:var(--grey-edge)}.not_reproduced .vd-fig figcaption{color:var(--ink-2)}
+.errtext{margin-top:16px;display:inline-block;max-width:100%;font-family:var(--mono);font-size:16px;background:#fff;border:1px solid #F3C6C1;border-radius:10px;padding:10px 14px;color:#3B1410;overflow-wrap:anywhere}
+.not_a_bug .errtext{border-color:#C9DAFA;color:#12223F}
+.not_reproduced .errtext{border-color:var(--line-strong);color:var(--ink-4)}
+.match{margin-top:20px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:var(--green-bg);border:1px solid var(--green-edge);color:var(--green-ink);font-size:19px;font-weight:700}
+.match code{font-family:var(--mono)}
+.evidence{margin-top:14px;border:1px solid #F0C9C4;border-radius:10px;background:#fff}
+.not_a_bug .evidence,.not_reproduced .evidence{border-color:var(--line)}
+.evidence>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:17px;font-weight:700;color:#2B1A18;flex-wrap:wrap}
+.evidence>summary .ev-r{margin-left:auto;font-size:15px;font-weight:400;color:var(--muted)}
+pre.tb{margin:0;padding:14px 18px 16px;border-top:1px solid #F3DCD9;overflow:auto;max-height:340px;font-family:var(--mono);font-size:15px;line-height:1.6;color:#1F2328;white-space:pre;background:#fff;border-radius:0 0 10px 10px}
+pre.tb .hit{display:inline-block;margin:2px -8px 0;padding:2px 8px;border-radius:5px;background:#FDE2DF;color:var(--red-ink);font-weight:700}
+.srv-line{padding:0 16px 10px;font-family:var(--mono);font-size:15px;color:var(--ink-2);overflow-wrap:anywhere}
+.notes{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.notes>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:16px;font-weight:700;color:var(--ink-3)}
+.notes p{margin:0;padding:0 16px 14px;font-size:16px;line-height:1.55;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.vd-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+/* ---------- shortest repro ---------- */
+.hero-n{display:flex;align-items:center;gap:20px 36px;flex-wrap:wrap}
+.hero-n .nums{display:flex;align-items:center;gap:18px}
+.hero-n .big{font-size:76px;font-weight:850;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.hero-n .big.from{color:#6B7480}
+.hero-n .big.to{color:var(--accent)}
+.hero-n .unit{font-size:26px;font-weight:750;color:var(--ink-3);align-self:flex-end;padding-bottom:8px}
+.hero-n p{flex:1 1 260px;margin:0;font-size:21px;line-height:1.4;font-weight:600;color:var(--ink-4)}
+.prog{margin-top:18px}
+.prog-h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--ink-2);margin-bottom:6px}
+.prog-h strong{color:var(--ink-4)}
+.prog-h.big{align-items:baseline;margin-bottom:8px}
+.prog-h.big .b{font-size:22px;font-weight:800;color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.trials{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.trials li{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;font-size:15px;font-weight:650;background:var(--fill);color:var(--ink-3)}
+.trials li.ok{background:var(--accent-tint);color:var(--accent-ink)}
+.trials li.q{border:1.5px dashed var(--line-strong);background:none;color:var(--muted);font-weight:600}
+.trials li.warn{background:var(--amber-bg);color:var(--amber-ink)}
+.trials li small{font-size:14px;font-weight:600;opacity:.8}
+.verify{margin-top:12px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-ring);color:var(--accent-ink);font-size:16px;font-weight:650}
+.verify.bad{background:var(--amber-bg);border-color:#F3D6A8;color:var(--amber-ink)}
+.msteps{list-style:none;margin:18px 0 0;padding:0;column-width:340px;column-count:2;column-gap:28px}
+.msteps li{break-inside:avoid;display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 10px;margin-bottom:4px;border-radius:8px}
+.msteps li.need{background:#F6F4FE}
+.msteps .sn{border:0}
+.msteps li.need .sn{background:var(--accent);color:#fff}
+.msteps li.drop-s .sn{background:#fff;color:#6B7480;border:1.5px dashed var(--grey-edge)}
+.msteps .t{flex:1;min-width:0;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.msteps .t b{font-weight:700}
+.msteps .t code{font-size:15px}
+.msteps li.drop-s .t{color:#6B7480;text-decoration:line-through}
+.msteps .nn{flex:none;font-size:14px;font-weight:650;color:var(--muted)}
+
+/* ---------- ticket + reply ---------- */
+.tk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tile.off{border:1px dashed var(--dash);background:var(--sunk)}
+.tile-h{display:flex;align-items:center;gap:10px}
+.tile-ic{width:36px;height:36px;border-radius:9px;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--ink-3);flex:none}
+.tile.off .tile-ic{background:var(--hair);color:var(--muted)}
+.tile-h span.l{font-size:15px;font-weight:700;color:var(--ink-2)}
+.tile .ref{font-size:34px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .ref.small{font-size:22px;font-weight:750;color:var(--ink-2)}
+.tile .ttl{font-size:18px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.tile .sub{font-size:15px;color:var(--muted);overflow-wrap:anywhere}
+.tile .why{font-size:16px;color:var(--muted);line-height:1.45}
+.tile a.open{display:inline-flex;align-items:center;gap:6px;margin-top:2px;font-size:16px;font-weight:700;text-decoration:none}
+.tile a.open:hover{text-decoration:underline}
+.md-row{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:16px;flex-wrap:wrap}
+.md-row svg{color:var(--link)}
+.md-row a{font-weight:700}
+.md-row span{color:var(--muted)}
+.md-prev{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.md-prev>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:16px;font-weight:700;color:var(--ink-3)}
+.md-prev pre.tb{border-top:1px solid var(--line);white-space:pre-wrap;max-height:420px}
+.reply{display:flex;gap:14px;align-items:flex-start}
+.avatar{flex:none;width:44px;height:44px;border-radius:50%;background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800}
+.reply-main{flex:1;min-width:0;max-width:760px}
+.reply-who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.reply-who b{font-size:17px;font-weight:750}
+.reply-who span{font-size:15px;color:var(--muted)}
+.bubble{margin-top:8px;padding:16px 20px;border-radius:4px 16px 16px 16px;background:#F1F3F8;font-size:18px;line-height:1.6;color:var(--ink-4);overflow-wrap:anywhere}
+.bubble p{margin:0}.bubble p+p{margin-top:10px}
+.voice{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.player{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px 0 8px;border:1px solid var(--line-2);border-radius:999px;background:#fff}
+.play{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+.play:hover{background:var(--accent-ink)}
+.wave{display:flex;align-items:center;gap:3px;height:32px}
+.wave i{width:3px;border-radius:2px;background:var(--grey-edge);display:block;transition:background-color .1s}
+.wave i.on{background:var(--accent)}
+.ptime{font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.novoice{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:48px;padding:0 14px;border:1.5px dashed var(--grey-edge);border-radius:999px;background:var(--grey-bg);width:fit-content;max-width:100%;font-size:15px;color:var(--ink-2)}
+.novoice svg{color:var(--muted)}
+
+/* ---------- live log ---------- */
+details.log{margin-top:8px;margin-left:54px;border:1px solid var(--line);border-radius:12px;background:#fff}
+details.log>summary{display:flex;align-items:center;gap:10px;padding:14px 18px;font-size:16px;font-weight:700;color:var(--ink-3)}
+details.log>summary small{font-weight:400;color:var(--muted);font-size:15px}
+.log-list{list-style:none;margin:0;padding:12px 18px 14px;border-top:1px solid var(--line);font-family:var(--mono);font-size:14px;max-height:360px;overflow:auto}
+.log-list li{padding:2px 0;display:flex;gap:10px}
+.log-list .k{width:74px;flex:none;color:var(--muted)}
+.log-list .k.error{color:var(--red)}.log-list .k.verdict{color:var(--accent)}.log-list .k.warning{color:var(--amber-ink)}
+
+/* ---------- lightbox ---------- */
+.lb{position:fixed;inset:0;z-index:100;background:rgba(8,11,15,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+.lb-panel{max-width:100%;max-height:100%;border-radius:12px;background:#12161C;padding:18px 22px 20px;color:#fff;display:flex;flex-direction:column;overflow:hidden}
+.lb-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lb-title{font-size:20px;font-weight:750}
+.lb-title span{font-weight:400;color:var(--line-strong)}
+.lb-used{font-size:16px;color:var(--line-strong)}
+.lb-count{margin-left:auto;font-size:16px;color:var(--line-strong);font-variant-numeric:tabular-nums}
+.lb-x{width:40px;height:40px;border:1px solid var(--grey-h);border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff}
+.lb-row{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:16px;min-height:0}
+.lb-nav{flex:none;width:52px;height:52px;border:0;border-radius:50%;background:#2A313B;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff}
+.lb-nav:hover,.lb-x:hover{background:#3A424D}
+#lbImg{display:block;max-width:min(980px,calc(100vw - 230px));max-height:calc(100vh - 200px);border-radius:8px;box-shadow:0 0 0 1px var(--grey-h);background:#fff;object-fit:contain}
+.lb-hint{margin:14px 0 0;text-align:center;font-size:15px;color:var(--line-strong)}
+
+/* ======================================================================
+   Narrow screens + projector (1280x720)
+   ====================================================================== */
+@media (max-width:700px){
+  .hero{padding:26px 22px}.hero h1{font-size:30px}
+  .jh,.idle-h,.notice,details.log{margin-left:0}
+  .rp-grid{grid-template-columns:1fr}
+  .vd-title{font-size:42px}
+  .hero-n .big{font-size:56px}.hero-n .nums{gap:12px;flex-wrap:wrap}
+  .card{padding:18px 16px}
+}
+@media (max-width:1366px),(max-height:800px){
+  /* projector rules: finished cards fold to header + one-line summary while a later stage runs */
+  .rp-grid{grid-template-columns:minmax(0,1fr) 260px}
+  .stage[data-fold] .toggle{display:inline-flex}
+  .stage[data-fold=collapsed] .cb,.stage[data-fold=collapsed] .editor{display:none}
+  .stage[data-fold=collapsed] .card{padding:14px 20px;margin-bottom:12px}
+  .stage[data-fold=collapsed] .ch{align-items:center}
+  .stage[data-fold=collapsed] .ch h2{font-size:19px}
+  .stage[data-kind=verdict][data-fold=collapsed] .ch{display:flex}
+  .stage[data-kind=verdict][data-fold=collapsed] .card{background:#fff;border:1px solid var(--line);padding:14px 20px}
+  .vd-title{font-size:48px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#" aria-label="Agent Bug Protocol (ABP), new report">
+      <span class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"></path><path d="M4.5 4.5v3.8h3.8"></path><path d="M10.5 9.2l4.6 2.8-4.6 2.8z" fill="#fff"></path></svg></span>
+      <span style="min-width:0">
+        <span class="brand-name" style="display:block">Agent Bug Protocol</span>
+        <span class="brand-tag" style="display:block">From a customer's screen recording to a verified bug report.</span>
+      </span>
+    </a>
+    <ul class="ints" id="ints" aria-label="Integrations"></ul>
+    <div class="hdr-end" id="hdrEnd"></div>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="side" aria-label="New report and history">
+    <section class="panel newrep" aria-labelledby="nr-title">
+      <h2 id="nr-title">New report</h2>
+      <a class="callbtn" href="/hotline" title="Talk to Ava, our voice agent: she takes the report by voice and ABP reproduces it">📞 Call support<small>Describe the bug out loud to Ava (voice or typed)</small></a>
+      <form id="form" autocomplete="off" style="display:contents">
+        <div class="field">
+          <label class="lbl" for="complaint">What did the customer say?</label>
+          <textarea id="complaint" rows="3" placeholder="Paste their one-line complaint"></textarea>
+        </div>
+
+        <div class="field">
+          <span class="lbl">Screen recording</span>
+          <div id="drop" class="drop">
+            <span class="drop-ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg></span>
+            <span class="drop-t">Drop the video here</span>
+            <span class="drop-s">MP4, MOV or WebM, about 30 s</span>
+            <button type="button" class="btn" id="chooseBtn" style="height:40px;margin-top:4px">Choose file</button>
+            <input type="file" id="video" accept="video/*" class="sr" tabindex="-1">
+          </div>
+          <div id="vfilled" hidden>
+            <div class="vprev"><video id="preview" controls muted playsinline></video></div>
+            <div class="vrow">
+              <svg class="ic" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6h13v12H3z"></path><path d="M16 10l5-3v10l-5-3"></path></svg>
+              <span id="vname"></span>
+              <button type="button" class="icon-btn" id="clearVideo" aria-label="Remove video"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <details class="paste" id="pasteBox">
+          <summary><svg class="chev" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>Paste steps JSON instead</summary>
+          <div class="paste-in">
+            <span class="hint">Or start from a preset</span>
+            <div class="presets">
+              <button type="button" class="chipbtn" data-preset="delivery">Free delivery still charged</button>
+              <button type="button" class="chipbtn" data-preset="delivery_twin">Not a bug: sale item</button>
+              <button type="button" class="chipbtn" data-preset="giftcard">€50,00 gift card</button>
+              <button type="button" class="chipbtn" data-preset="kettle">Kettle comes back</button>
+              <button type="button" class="chipbtn" data-preset="charge">Bank took £44.99, site said £39.99</button>
+              <button type="button" class="chipbtn" data-preset="search">Searched mug, got a £60 blender</button>
+            </div>
+            <details class="more-presets">
+              <summary class="hint" style="cursor:pointer">More presets (legacy)</summary>
+              <div class="presets" style="margin-top:8px">
+                <button type="button" class="chipbtn" data-preset="bug1">Bug 1: negative total</button>
+                <button type="button" class="chipbtn" data-preset="bug2">Bug 2: delivery date</button>
+                <button type="button" class="chipbtn" data-preset="nab">Not a bug: SAVE5O</button>
+              </div>
+            </details>
+            <label class="lbl" for="stepsJson">Steps JSON</label>
+            <textarea id="stepsJson" rows="5" spellcheck="false" placeholder='{"summary": "...", "steps": [{"n": 1, "action": "navigate", "target": "Shop home page", "value": "/"}], "expected": "...", "actual": "..."}'></textarea>
+            <span class="hint" id="stepsNote">Steps JSON goes straight to the agent replay. Keyframes and vision are skipped.</span>
+          </div>
+        </details>
+
+        <div class="opts">
+          <label class="check"><input type="checkbox" id="minimise" checked><span>Shortest repro<small>Leave-one-out replays trim the steps</small></span></label>
+          <div class="field">
+            <label class="lbl" for="agent">Agent</label>
+            <input id="agent" list="agentList" placeholder="Agent (default)">
+            <datalist id="agentList"><option value="h/web-surfer-flash"><option value="h/web-surfer-pro"></datalist>
+          </div>
+        </div>
+
+        <button class="submit" id="submit" type="submit"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"></path></svg><span id="submitLbl">Reproduce it</span></button>
+        <div class="runbtn" id="runBtn" role="status" hidden></div>
+        <div class="form-error" id="formError" role="alert"></div>
+      </form>
+    </section>
+
+    <section class="panel hist" aria-labelledby="hist-title">
+      <div class="hist-h"><h2 id="hist-title">Recent reports</h2></div>
+      <ul class="history" id="history"><li class="h-empty">No reports yet.</li></ul>
+    </section>
+  </aside>
+
+  <main>
+    <div id="idle">
+      <section class="hero" aria-labelledby="hero">
+        <div class="eyebrow"><i></i>Ready for a report</div>
+        <h1 id="hero">The most expensive sentence in support is “we couldn't reproduce it.”</h1>
+        <p>Add the customer's screen recording and their one-line complaint. Agent Bug Protocol (ABP) replays it on the live shop, decides whether it's a real bug, trims it to the shortest repro, then files the ticket and drafts the reply.</p>
+        <div class="go">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="M11 6l-6 6 6 6"></path></svg>
+          <span>Start with the form on the left, or pick a preset under <strong>Paste steps JSON instead</strong>.</span>
+        </div>
+      </section>
+      <section aria-labelledby="pl">
+        <h2 class="idle-h" id="pl">The pipeline, stage by stage</h2>
+        <ol class="pipeline" id="idleList"></ol>
+      </section>
+    </div>
+
+    <div id="jobView" hidden>
+      <div class="jh">
+        <div class="jh-l">
+          <div class="jh-meta"><span id="jhMeta"></span><button class="btn" id="rerunBtn" type="button" data-act="rerun" hidden><svg class="ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8"></path></svg>Re-run replay</button></div>
+          <h1 id="jhComplaint"></h1>
+        </div>
+        <div class="jh-r">
+          <span class="spill" id="statusPill" role="status"></span>
+        </div>
+      </div>
+      <div class="notice" id="jhNotice" role="alert" hidden></div>
+      <div class="kibanner" id="jhKnown" hidden></div>
+      <section class="panel callcard" id="jhCall" aria-label="Call transcript" hidden></section>
+      <ol class="pipeline" id="pipeline"></ol>
+      <section class="card fixcard" id="fixCard" aria-labelledby="h-fix" hidden><header class="ch" id="ch-fix"></header><div class="cb" id="body-fix"></div></section>
+      <details class="log" id="logBox">
+        <summary><svg class="chev" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>Live log <small id="logCount"></small></summary>
+        <ul class="log-list" id="logList"></ul>
+      </details>
+    </div>
+  </main>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
+  <div class="lb-panel">
+    <div class="lb-top">
+      <span class="lb-title" id="lbTitle"></span>
+      <span class="lb-used" id="lbUsed"></span>
+      <span class="lb-count" id="lbCount"></span>
+      <button type="button" class="lb-x" id="lbClose" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="lb-row">
+      <button type="button" class="lb-nav" id="lbPrev" aria-label="Previous"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+      <img id="lbImg" alt="">
+      <button type="button" class="lb-nav" id="lbNext" aria-label="Next"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+    </div>
+    <p class="lb-hint" id="lbHint">Left and right arrow keys step through frames · Esc closes</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const POLL_FAST = 1500, POLL_SLOW = 5000;
+const reducedMotion = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- icons (paths from the design hand-off)
+const ICON = {
+  check: "M5 12.5l4.5 4.5L19 7.5", arrow: "M4 12h15M13 6l6 6-6 6", ext: "M7 17L17 7M9 7h8v8", chev: "M9 6l6 6-6 6",
+  x: "M6 6l12 12M18 6L6 18", play: "M7 4l13 8-13 8z", pencil: "M4 20h4L19 9l-4-4L4 16z",
+  robot: "M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01", lock: "M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+  flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3",
+  hourglass: "M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01", slash: "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zM5.5 18.5l13-13",
+  doc: "M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6", ticket: "M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM13 7v10",
+  warn: "M12 3l9 16H3zM12 10v4M12 17h.01", refresh: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8",
+  mute: "M11 5L6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6", copy: "M9 9h11v11H9zM5 15V4h11",
+  keyframes: "M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4", steps: "M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1",
+  replay: "M3 5h18v12H3zM8 21h8M12 17v4", verdict: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+  minimise: "M4 5h16l-6 8v6l-4-2v-4z", tickets: "M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM13 7v10", reply: "M4 5h16v11H9l-5 4z",
+  navigate: "M5 12h14M13 6l6 6-6 6", click: "M5 3l13 6.5-5.5 1.8L10.7 17z", type: "M4 7V5h16v2M12 5v14M9 19h6",
+  select: "M8 9l4-4 4 4M8 15l4 4 4-4", scroll: "M12 4v16M7 15l5 5 5-5", wait: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+};
+function ic(name, o = {}) {
+  const s = o.s || 16, sw = o.sw ?? 2, fill = o.fill || "none";
+  return `<svg class="ic ${o.cls || ""}"${o.style ? ` style="${o.style}"` : ""} aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[name] || ICON.info}"></path></svg>`;
+}
+const PLAY = (s = 16) => `<svg class="ic" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${ICON.play}" fill="currentColor"></path></svg>`;
+const SPIN = (s = 16, sw = 3.5) => `<svg class="ic spin" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#C9C0F5" stroke-width="${sw}"></circle><path d="M21 12a9 9 0 0 0-9-9" stroke="#5B3FD6" stroke-width="${sw}" stroke-linecap="round"></path></svg>`;
+const CHECK_CIRCLE = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#EEEBFC"></circle><path d="M7.5 12.2l3 3 6-6.4" stroke="#5B3FD6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+const DASH_CIRCLE = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A929E" stroke-width="2"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"></circle></svg>`;
+const PAUSE = `<svg class="ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`;
+const DOTS = `<span class="ra-blink">.</span><span class="ra-blink">.</span><span class="ra-blink">.</span>`;
+
+// ---------------------------------------------------------------- presets (demo shop at SHOP_URL)
+const PRESETS = {
+  delivery: {
+    complaint: "Your site literally says I've unlocked free delivery and then charges me £4.99 anyway. My basket is £53. And when I try to pay it just says 'Something went wrong'. Tried three times. Sort it out.",
+    steps: {
+      summary: "Choosing Standard delivery under £50 and then crossing £50 keeps the £4.99 fee and checkout fails",
+      start_path: "/",
+      steps: [
+        {"n": 1, "action": "navigate", "target": "Shop home page", "value": "/", "frame": null},
+        {"n": 2, "action": "scroll", "target": "Product list", "value": null, "frame": null},
+        {"n": 3, "action": "click", "target": "Add Smart Kettle to cart", "value": null, "frame": null},
+        {"n": 4, "action": "click", "target": "Delivery information", "value": null, "frame": null},
+        {"n": 5, "action": "click", "target": "Choose Express delivery (£9.99)", "value": null, "frame": null},
+        {"n": 6, "action": "click", "target": "Choose Standard delivery (£4.99)", "value": null, "frame": null},
+        {"n": 7, "action": "type", "target": "Coupon code", "value": "FREEDELIVERY", "frame": null},
+        {"n": 8, "action": "click", "target": "Apply coupon", "value": null, "frame": null},
+        {"n": 9, "action": "click", "target": "Add Ceramic Mug to cart", "value": null, "frame": null},
+        {"n": 10, "action": "type", "target": "Ceramic Mug Quantity", "value": "0", "frame": null},
+        {"n": 11, "action": "click", "target": "Update Ceramic Mug quantity", "value": null, "frame": null},
+        {"n": 12, "action": "click", "target": "Add Coffee Beans 1kg to cart", "value": null, "frame": null},
+        {"n": 13, "action": "click", "target": "Checkout", "value": null, "frame": null}
+      ],
+      expected: "Delivery becomes free once eligible spend passes £50 and checkout succeeds",
+      actual: "Cart says free delivery is unlocked but still charges £4.99; checkout shows 'Something went wrong'",
+      error_text: "Internal server error. Error ID"
+    }
+  },
+  delivery_twin: {
+    complaint: "Your site says free delivery over £50. My basket was £53 and you still charged me £4.99 delivery. Rip-off.",
+    steps: {
+      summary: "£53 basket including a sale toaster is still charged £4.99 standard delivery",
+      start_path: "/",
+      steps: [
+        {"n": 1, "action": "navigate", "target": "Shop home page", "value": "/", "frame": null},
+        {"n": 2, "action": "click", "target": "Add Smart Kettle to cart", "value": null, "frame": null},
+        {"n": 3, "action": "click", "target": "Choose Standard delivery (£4.99)", "value": null, "frame": null},
+        {"n": 4, "action": "click", "target": "Shop link", "value": null, "frame": null},
+        {"n": 5, "action": "click", "target": "Add Retro Toaster to cart", "value": null, "frame": null},
+        {"n": 6, "action": "click", "target": "Checkout", "value": null, "frame": null},
+        {"n": 7, "action": "click", "target": "Place order", "value": null, "frame": null}
+      ],
+      expected: "Free standard delivery on a £53 basket",
+      actual: "Charged £4.99 delivery, total £57.99",
+      error_text: null
+    }
+  },
+  giftcard: {
+    complaint: "Tried to buy a 50 euro gift card for my sister. Your basket says 5 000,00 €?!? I pressed checkout anyway hoping it was a display glitch and got 'Something went wrong'. Is my card being charged 5000??",
+    steps: {
+      summary: "On the France site a gift card amount typed as 50,00 becomes 5 000,00 € and checkout fails",
+      start_path: "/",
+      steps: [
+        {"n": 1, "action": "navigate", "target": "Shop home page", "value": "/", "frame": null},
+        {"n": 2, "action": "click", "target": "Ship to France (€ EUR)", "value": null, "frame": null},
+        {"n": 3, "action": "scroll", "target": "Product list", "value": null, "frame": null},
+        {"n": 4, "action": "click", "target": "Add Ceramic Mug to cart", "value": null, "frame": null},
+        {"n": 5, "action": "click", "target": "Help link", "value": null, "frame": null},
+        {"n": 6, "action": "click", "target": "Gift cards link", "value": null, "frame": null},
+        {"n": 7, "action": "type", "target": "Recipient name", "value": "Sophie", "frame": null},
+        {"n": 8, "action": "type", "target": "Gift card amount", "value": "50,00", "frame": null},
+        {"n": 9, "action": "type", "target": "Message", "value": "Happy birthday", "frame": null},
+        {"n": 10, "action": "click", "target": "Add gift card to cart", "value": null, "frame": null},
+        {"n": 11, "action": "type", "target": "Ceramic Mug Quantity", "value": "0", "frame": null},
+        {"n": 12, "action": "click", "target": "Update Ceramic Mug quantity", "value": null, "frame": null},
+        {"n": 13, "action": "click", "target": "Checkout", "value": null, "frame": null}
+      ],
+      expected: "A 50,00 € gift card in the basket and a working checkout",
+      actual: "Basket shows the gift card at 5 000,00 €; checkout shows 'Something went wrong'",
+      error_text: "Internal server error. Error ID"
+    }
+  },
+  kettle: {
+    complaint: "I took the kettle OUT of my basket. Twice. It keeps coming back on the order page. I nearly paid for a kettle I don't want. Your site is haunted.",
+    steps: {
+      summary: "Signed in, removing the saved-basket kettle via quantity 0 brings it back on the review page",
+      start_path: "/",
+      steps: [
+        {"n": 1, "action": "navigate", "target": "Shop home page", "value": "/", "frame": null},
+        {"n": 2, "action": "scroll", "target": "Product list", "value": null, "frame": null},
+        {"n": 3, "action": "click", "target": "Help link", "value": null, "frame": null},
+        {"n": 4, "action": "click", "target": "Shop link", "value": null, "frame": null},
+        {"n": 5, "action": "click", "target": "Add Pro Blender to cart", "value": null, "frame": null},
+        {"n": 6, "action": "click", "target": "Add Ceramic Mug to cart", "value": null, "frame": null},
+        {"n": 7, "action": "click", "target": "Sign in as demo customer (no password)", "value": null, "frame": null},
+        {"n": 8, "action": "click", "target": "Remove Ceramic Mug", "value": null, "frame": null},
+        {"n": 9, "action": "type", "target": "Smart Kettle Quantity", "value": "0", "frame": null},
+        {"n": 10, "action": "click", "target": "Update Smart Kettle quantity", "value": null, "frame": null},
+        {"n": 11, "action": "click", "target": "Delivery information", "value": null, "frame": null},
+        {"n": 12, "action": "click", "target": "Checkout", "value": null, "frame": null}
+      ],
+      expected: "The kettle stays removed and is not on the order review page",
+      actual: "After 'Smart Kettle removed from your basket.' the Review your order page lists Smart Kettle x 1 again",
+      error_text: null
+    }
+  },
+  charge: {
+    complaint: "Hi, I ordered a kettle this morning. The website said thirty-nine ninety-nine, I've got the confirmation right here. But my banking app says forty-four ninety-nine has gone out. I'd picked express first, saw the price on the order page, went back and changed it to standard. I don't have a video or anything, I was on my phone.",
+    steps: {
+      summary: "Choosing Express, reviewing the order, then switching to Standard charges the card the stale Express total (bank took £44.99, confirmation says £39.99)",
+      start_path: "/",
+      steps: [
+        {"n": 1, "action": "navigate", "target": "Shop home page", "value": "/", "frame": null},
+        {"n": 2, "action": "click", "target": "Add Smart Kettle to cart", "value": null, "frame": null},
+        {"n": 3, "action": "click", "target": "Add Ceramic Mug to cart", "value": null, "frame": null},
+        {"n": 4, "action": "click", "target": "Choose Express delivery (£9.99)", "value": null, "frame": null},
+        {"n": 5, "action": "click", "target": "Remove Ceramic Mug", "value": null, "frame": null},
+        {"n": 6, "action": "click", "target": "Checkout", "value": null, "frame": null},
+        {"n": 7, "action": "click", "target": "Back to cart", "value": null, "frame": null},
+        {"n": 8, "action": "click", "target": "Delivery information", "value": null, "frame": null},
+        {"n": 9, "action": "click", "target": "Choose Standard delivery (£4.99)", "value": null, "frame": null},
+        {"n": 10, "action": "type", "target": "Coupon code", "value": "WINTER", "frame": null},
+        {"n": 11, "action": "click", "target": "Apply coupon", "value": null, "frame": null},
+        {"n": 12, "action": "click", "target": "Checkout", "value": null, "frame": null},
+        {"n": 13, "action": "click", "target": "Place order", "value": null, "frame": null}
+      ],
+      expected: "The card is charged exactly the order total shown on the confirmation (£39.99)",
+      actual: "The order confirmation says 'Total charged: £39.99' but the customer's bank shows £44.99 taken",
+      error_text: null
+    }
+  },
+  search: {
+    complaint: "I searched 'mug', clicked Add to cart on the Ceramic Mug, and my basket has a PRO BLENDER in it. Sixty quid! I nearly paid for it. When I add things without searching it's fine?!",
+    steps: {
+      summary: "Adding the Ceramic Mug from the \"mug\" search results puts a £60 Pro Blender in the basket",
+      start_path: "/",
+      steps: [
+        {"n": 1, "action": "navigate", "target": "Shop home page", "value": "/", "frame": null},
+        {"n": 2, "action": "type", "target": "Search products", "value": "mugg", "frame": null},
+        {"n": 3, "action": "click", "target": "Search", "value": null, "frame": null},
+        {"n": 4, "action": "click", "target": "Shop link", "value": null, "frame": null},
+        {"n": 5, "action": "click", "target": "Add Coffee Beans 1kg to cart", "value": null, "frame": null},
+        {"n": 6, "action": "type", "target": "Search products", "value": "mug", "frame": null},
+        {"n": 7, "action": "click", "target": "Search", "value": null, "frame": null},
+        {"n": 8, "action": "click", "target": "Add Ceramic Mug to cart", "value": null, "frame": null},
+        {"n": 9, "action": "click", "target": "Delivery information", "value": null, "frame": null},
+        {"n": 10, "action": "click", "target": "Remove Coffee Beans 1kg", "value": null, "frame": null},
+        {"n": 11, "action": "scroll", "target": "Cart", "value": null, "frame": null},
+        {"n": 12, "action": "click", "target": "Checkout", "value": null, "frame": null}
+      ],
+      expected: "The Ceramic Mug (£8.00) is added to the basket and is the item on the review page",
+      actual: "Clicking 'Add Ceramic Mug to cart' on the search results says 'Added Pro Blender to cart.'; the basket and Review your order page list Pro Blender £60.00",
+      error_text: null
+    }
+  },
+  bug1: {
+    complaint: "I used the SAVE50 code, changed my blenders from 3 to 1 and the total went negative. Then checkout just crashed with an error.",
+    steps: {
+      summary: "Applying SAVE50 and then lowering the quantity makes the total negative and checkout fails with a 500",
+      start_path: "/",
+      steps: [
+        {n: 1, action: "navigate", target: "Shop home page", value: "/", frame: null},
+        {n: 2, action: "click", target: "Add Pro Blender to cart button", value: null, frame: null},
+        {n: 3, action: "click", target: "Help link in the top navigation", value: null, frame: null},
+        {n: 4, action: "click", target: "Cart link in the top navigation", value: null, frame: null},
+        {n: 5, action: "type", target: "Pro Blender quantity field", value: "3", frame: null},
+        {n: 6, action: "click", target: "Update Pro Blender quantity button", value: null, frame: null},
+        {n: 7, action: "type", target: "Coupon code field", value: "SAVE50", frame: null},
+        {n: 8, action: "click", target: "Apply coupon button", value: null, frame: null},
+        {n: 9, action: "type", target: "Pro Blender quantity field", value: "1", frame: null},
+        {n: 10, action: "click", target: "Update Pro Blender quantity button", value: null, frame: null},
+        {n: 11, action: "click", target: "Checkout button", value: null, frame: null}
+      ],
+      expected: "Discount is recalculated for 1 blender (total £30.00) and checkout places the order",
+      actual: "Total shows £-30.00 and Checkout shows 'Something went wrong' with an Error ID",
+      error_text: "Internal server error. Error ID"
+    }
+  },
+  bug2: {
+    complaint: "I'm trying to book delivery for 30 December and the site throws an error every single time.",
+    steps: {
+      summary: "Booking a delivery date of 2026-12-30 returns a 500 error",
+      start_path: "/",
+      steps: [
+        {n: 1, action: "navigate", target: "Shop home page", value: "/", frame: null},
+        {n: 2, action: "click", target: "Add Ceramic Mug to cart button", value: null, frame: null},
+        {n: 3, action: "type", target: "Delivery date (YYYY-MM-DD) field", value: "2026-12-30", frame: null},
+        {n: 4, action: "click", target: "Book delivery button", value: null, frame: null}
+      ],
+      expected: "Delivery is booked for 2026-12-30 and a return-by date is shown",
+      actual: "'Something went wrong' page with an Error ID",
+      error_text: "Internal server error. Error ID"
+    }
+  },
+  nab: {
+    complaint: "Your SAVE50 code doesn't work! It just says coupon not recognised.",
+    steps: {
+      summary: "Coupon code entered as SAVE5O is rejected",
+      start_path: "/",
+      steps: [
+        {n: 1, action: "navigate", target: "Shop home page", value: "/", frame: null},
+        {n: 2, action: "click", target: "Add Ceramic Mug to cart button", value: null, frame: null},
+        {n: 3, action: "type", target: "Coupon code field", value: "SAVE5O", frame: null},
+        {n: 4, action: "click", target: "Apply coupon button", value: null, frame: null}
+      ],
+      expected: "50% discount is applied",
+      actual: "Message: 'Coupon not recognised. Codes are case-sensitive — see Help for current codes.'",
+      error_text: "Coupon not recognised"
+    }
+  }
+};
+
+// ---------------------------------------------------------------- state
+let config = {};
+let currentId = null;
+let job = null;
+let pollTimer = null;
+let pollSeq = 0;
+let editorOpen = false;
+let lastActive = null;                     // key of the running card we last scrolled to
+const ui = {expanded: new Set(), logOpen: false, saving: false, copied: false};
+const rendered = {};                       // cache key -> last html (avoid re-render flicker / resetting <audio>)
+const mdCache = {};                        // url -> text
+let lbItems = [], lbIdx = 0, lbOpener = null;
+
+// ---------------------------------------------------------------- helpers
+function art(p) {
+  if (!p) return "";
+  p = String(p);
+  if (/^(https?:|data:|blob:)/.test(p)) return p;
+  const i = p.indexOf("/runs/");
+  if (p.startsWith("/runs/")) return p;
+  if (p.startsWith("/") && i >= 0) return p.slice(i);
+  if (p.startsWith("/")) return `/runs/${encodeURIComponent(currentId)}/${p.split("/").pop()}`;
+  return `/runs/${encodeURIComponent(currentId)}/${p.replace(/^\.?\//, "")}`;
+}
+function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function fmtDur(s) { if (s == null || isNaN(s)) return ""; s = Math.max(0, s); return s < 0.1 ? "< 0.1 s" : s < 10 ? s.toFixed(1) + " s" : mmss(Math.round(s)); }
+function clock(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}) : ""; }
+function clockHM(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : ""; }
+const VERDICT_LABEL = {reproduced: "Reproduced", not_a_bug: "Not a bug", not_reproduced: "Could not reproduce"};
+const STAGE_LABEL = {queued: "Queued", keyframes: "Keyframes", steps: "Reading steps", replay: "Agent replay", minimise: "Shortest repro", tickets: "Filing ticket", done: "Done", error: "Error"};
+function verdictOf(j) {
+  if (j.ticket) return j.ticket.verdict;
+  if (j.replay) { const r = j.replay.result; return r.expected_behavior ? "not_a_bug" : (r.reproduced ? "reproduced" : "not_reproduced"); }
+  return null;
+}
+function isRunning(j) { return j && (!["done", "error"].includes(j.stage) || (j.meta && j.meta.running)); }
+const times = () => ((job && job.meta) || {}).stage_times || {};
+function runStart() {
+  const t = times(), runs = (job.meta || {}).runs || 1;
+  if (runs > 1) return (t.replay || {}).start || job.created_at;
+  const starts = Object.values(t).map(x => x && x.start).filter(Boolean);
+  return starts.length ? Math.min(...starts, job.created_at + 5) : job.created_at;
+}
+// bad money values (e.g. "£-30.00", "-£90.00") get the amber highlight, error IDs bold mono
+function formatObserved(text, ids) {
+  let h = esc(text).replace(/\*\*(.+?)\*\*/g, "$1");
+  h = h.replace(/(?:-|−)£\d[\d,]*(?:\.\d+)?|£(?:-|−)\d[\d,]*(?:\.\d+)?/g, m => `<span class="bad">${m}</span>`);
+  return highlightIds(h, ids, true);
+}
+function highlightIds(text, ids, escaped) {
+  let h = escaped ? text : esc(text);
+  const set = new Set((ids || []).filter(x => x && String(x).length >= 6));
+  h = h.replace(/(Error ID:?\s*(?:<b>)?)([A-Za-z0-9-]{4,})/gi, (m, pre, id) => { set.delete(id); return `${pre}<code class="eid">${id}</code>`; });
+  for (const id of set) h = h.split(esc(id)).join(`<code class="eid">${esc(id)}</code>`);
+  return h;
+}
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? String(u) : "";
+function shopHost(u) { return String(u || "").replace(/^https?:\/\//, "").replace(/\/$/, ""); }
+function ticketNo(url) { const m = /(?:tickets?|agent\/tickets)\/(\d+)/i.exec(url || "") || /(\d+)\/?(?:[?#].*)?$/.exec(url || ""); return m ? m[1] : ""; }
+function incidentNo(url) { const m = /(\d+)\/?(?:[?#].*)?$/.exec(url || ""); return m ? m[1] : ""; }
+function setIf(el, html) { if (el && el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; } }
+function setHtml(id, html) { if (rendered[id] === html) return false; rendered[id] = html; const el = document.getElementById(id); if (el) el.innerHTML = html; return true; }
+function flash(msg) {
+  const n = $("#jhNotice"); n.textContent = msg; n.hidden = false;
+  clearTimeout(flash.t); flash.t = setTimeout(() => { n.hidden = true; }, 7000);
+}
+
+// ---------------------------------------------------------------- header: integrations, mock, shop
+const INTEGRATIONS = [["hai", "H Agents"], ["vlm", "Vision model"], ["zendesk", "Zendesk"], ["incidentio", "Incident.io"], ["elevenlabs", "ElevenLabs"]];
+function renderConfig() {
+  $("#ints").innerHTML = config.__ok === false ? "" : INTEGRATIONS.map(([k, label]) => config[k]
+    ? `<li class="int">${CHECK_CIRCLE}${esc(label)}<span class="sr">connected</span></li>`
+    : `<li class="int off">${DASH_CIRCLE}${esc(label)} <span class="sub">· not configured</span></li>`).join("");
+  const mock = config.mock
+    ? `<span class="mock">${ic("flask", {s: 18})}Mock mode on</span>`
+    : (config.__ok === false ? "" : `<span class="mock off">${ic("flask", {s: 18})}Mock mode off</span>`);
+  const shop = safeUrl(config.shop_url)
+    ? `<a class="shop" href="${esc(safeUrl(config.shop_url))}" target="_blank" rel="noopener" title="Shop the agent replays on">${ic("globe")}<span>${esc(shopHost(config.shop_url))}</span></a>` : "";
+  $("#hdrEnd").innerHTML = mock + shop;
+  if (config.agent) $("#agent").placeholder = `Agent (${config.agent})`;
+}
+async function loadConfig() {
+  try { config = await (await fetch("/config")).json(); } catch { config = {__ok: false}; }
+  renderConfig();
+  if (job) render();     // ticket/reply tiles and the Watch link depend on config
+}
+
+// ---------------------------------------------------------------- history
+function histRow(r) {
+  const running = !["done", "error"].includes(r.stage);
+  const chip = r.stage === "error" ? `<span class="hchip err">Error</span>`
+    : running ? `<span class="hchip run"><i class="ra-pulse"></i>Running</span>`
+    : r.verdict ? `<span class="hchip ${r.verdict}"><i></i>${esc(r.verdict === "not_reproduced" ? "Not reproduced" : VERDICT_LABEL[r.verdict])}</span>`
+    : `<span class="hchip">${esc(STAGE_LABEL[r.stage] || r.stage)}</span>`;
+  const src = r.source === "steps_json" ? "steps JSON" : r.source === "video" ? "video" : r.source === "hotline" ? "📞 hotline" : "";
+  const meta = [clockHM(r.created_at), r.steps ? `${r.steps} steps` : "", src].filter(Boolean).join(" · ");
+  return `<li><a href="#${esc(r.id)}" class="${r.id === currentId ? "active" : ""}"${r.id === currentId ? ' aria-current="true"' : ""}>
+    <span class="h-main"><span class="h-text" title="${esc(r.complaint)}">${esc(r.complaint)}</span><span class="h-time">${esc(meta)}</span></span>${chip}</a></li>`;
+}
+async function loadHistory() {
+  let rows = [];
+  try { rows = await (await fetch("/reports")).json(); } catch { return; }
+  const html = rows.length ? rows.map(histRow).join("") : `<li class="h-empty">No reports yet.</li>`;
+  if (rendered.__hist === html) return;
+  rendered.__hist = html;
+  $("#history").innerHTML = html;
+}
+
+// ---------------------------------------------------------------- job loading / polling
+function route() {
+  const id = decodeURIComponent(location.hash.replace(/^#/, ""));
+  if (id === currentId) return;
+  currentId = id || null;
+  job = null; editorOpen = false; lastActive = null;
+  ui.expanded.clear(); ui.logOpen = false; ui.saving = false;
+  for (const k in rendered) delete rendered[k];
+  clearTimeout(pollTimer);
+  $("#idle").hidden = !!currentId;
+  $("#jobView").hidden = !currentId;
+  $("#jhNotice").hidden = true;
+  $("#submit").hidden = false; $("#runBtn").hidden = true;
+  if (!$("#stepsJson").value.trim()) $("#pasteBox").open = !currentId;
+  if (currentId) { buildPipeline(); poll(); window.scrollTo(0, 0); }
+  loadHistory();
+}
+async function poll() {
+  const id = currentId, seq = ++pollSeq;
+  clearTimeout(pollTimer);
+  if (!id) return;
+  try {
+    const res = await fetch(`/reports/${encodeURIComponent(id)}`);
+    if (id !== currentId || seq !== pollSeq) return;
+    if (res.status === 404) { $("#jhComplaint").textContent = "Report not found."; $("#jhMeta").textContent = `#${id}`; return; }
+    const prevStage = job && job.stage;
+    job = await res.json();
+    render();
+    if (prevStage && prevStage !== job.stage) loadHistory();
+  } catch (e) { /* server restarting: keep polling */ }
+  // fast while running; slow afterwards so a rerun started elsewhere (another tab, curl) still shows up
+  if (id === currentId) pollTimer = setTimeout(poll, !job || isRunning(job) || sideBusy(job) ? POLL_FAST : POLL_SLOW);
+}
+
+// ---------------------------------------------------------------- stage state
+const CARDS = [
+  {key: "keyframes", n: 1, title: "Keyframes"},
+  {key: "steps", n: 2, title: "Steps"},
+  {key: "replay", n: 3, title: "Agent replay"},
+  {key: "verdict", n: 4, title: "Verdict"},
+  {key: "tickets", n: 5, title: "Ticket & incident"},
+  {key: "reply", n: 6, title: "Customer reply"},
+  {key: "minimise", n: 7, title: "Shortest repro"},
+];
+const DESC = {
+  keyframes: "OpenCV picks the 8–15 frames where something on screen changes.",
+  steps: "A vision model turns those frames into exact reproduction steps.",
+  replay: "An H computer-use agent replays the steps live in a cloud browser on the shop.",
+  verdict: "Reproduced, not a bug (expected behaviour), or could not reproduce.",
+  minimise: "Leave-one-out replays find the minimal steps that still trigger the bug.",
+  tickets: "A Zendesk ticket, plus an Incident.io incident when it is severe.",
+  reply: "An auto-written reply to the customer, with an optional voice note.",
+};
+const DESC_JOB = {
+  verdict: "Decided as soon as the replay finishes.",
+  minimise: "If the bug reproduces: one replay per step left out.",
+  tickets: "Zendesk ticket, plus an Incident.io incident if it is severe.",
+  reply: "Written reply to the customer, plus a voice note.",
+};
+function stageState(key) {
+  const meta = job.meta || {}, t = times(), failed = meta.failed_stage;
+  const pipe = st => {
+    const x = t[st] || {};
+    if (x.skipped) return {state: "skipped", label: "Skipped"};
+    if (job.stage === "error" && failed === st) return {state: "error", label: "Failed", start: x.start, end: x.end};
+    if (job.stage === st) return {state: "running", label: "Running", start: x.start};
+    if (x.end) return {state: x.error ? "error" : "done", label: x.error ? "Failed" : "Done", start: x.start, end: x.end};
+    return {state: "pending", label: job.stage === "error" ? "Not run" : "Waiting"};
+  };
+  if (key === "verdict") {
+    if (job.replay) return {state: "done", label: "Done"};
+    return {state: "pending", label: job.stage === "error" ? "Not run" : "Waiting"};
+  }
+  if (key === "reply") {
+    if (job.ticket) return {state: "done", label: "Done"};
+    return {state: "pending", label: job.stage === "error" ? "Not run" : "Waiting"};
+  }
+  const st = pipe(key);
+  if (key === "steps" && st.state === "skipped" && job.steps) return {state: "done", label: "Provided", provided: true};
+  return st;
+}
+function lastEvent(pred) { const ev = job.events || []; for (let i = ev.length - 1; i >= 0; i--) if (pred(ev[i])) return ev[i]; return null; }
+function errorBox() {
+  const e = lastEvent(x => x.kind === "error");
+  if (!e && !job.error) return "";
+  return `<div class="err-box">${esc(job.error || e.message)}${e && e.traceback ? `<details><summary>${ic("chev", {s: 16, sw: 2.4, cls: "chev"})}Traceback</summary><pre class="tb" style="border-radius:8px;margin-top:8px">${esc(e.traceback)}</pre></details>` : ""}</div>`;
+}
+
+// ---------------------------------------------------------------- build + render
+function nodeHtml(state, n) {
+  switch (state) {
+    case "done": return ic("check", {s: 18, sw: 3});
+    case "error": return "!";
+    case "skipped": return `<svg class="ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"></path></svg>`;
+    case "waiting": return `<svg class="nring" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="16" stroke="#5B3FD6" stroke-width="3" stroke-dasharray="4 5"></circle></svg>${ic("hourglass", {s: 18, sw: 2.2})}`;
+    case "running": return `<svg class="nring spin" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="16" stroke="#D9D2FA" stroke-width="3"></circle><path d="M34 18A16 16 0 0 0 18 2" stroke="#5B3FD6" stroke-width="3" stroke-linecap="round"></path></svg>${n}`;
+    default: return String(n);
+  }
+}
+function buildPipeline() {
+  $("#pipeline").innerHTML = CARDS.map(c => `
+    <li class="stage" id="st-${c.key}" data-kind="${c.key}" data-state="pending">
+      <div class="rail" aria-hidden="true"><span class="node" id="node-${c.key}">${c.n}</span><span class="line"></span></div>
+      <section class="card" aria-labelledby="h-${c.key}">
+        <header class="ch" id="ch-${c.key}"></header>
+        <div class="cb" id="body-${c.key}"></div>
+        ${c.key === "steps" ? `<div class="editor" id="editor" hidden>
+          <label for="editorText">steps.json</label>
+          <textarea id="editorText" spellcheck="false"></textarea>
+          <div class="valid" id="editValid"></div>
+          <div class="edit-err" id="editErr" role="alert"></div></div>` : ""}
+      </section>
+    </li>`).join("");
+  $("#editorText").addEventListener("input", updateValidity);
+}
+
+function statusPill(s, view) {
+  const dur = s.start && s.end ? ` · ${fmtDur(s.end - s.start)}` : "";
+  switch (s.state) {
+    case "running": return `<span class="pill run" role="status">${SPIN()}Running <span class="elapsed mono" data-start="${s.start || job.created_at}"></span></span>`;
+    case "done": return `<span class="pill">${ic("check", {s: 16, sw: 3})}${s.provided ? "Provided" : "Done"}${s.provided ? "" : dur}</span>`;
+    case "error": return `<span class="pill err">Failed${dur}</span>`;
+    case "skipped": return `<span class="plain">Skipped</span>`;
+    default: return `<span class="plain">${esc(s.label || "Waiting")}</span>`;
+  }
+}
+function pendingSub(key) { return esc(DESC_JOB[key] || DESC[key]); }
+function skippedSub(key) {
+  const why = (times()[key] || {}).skipped;
+  return why ? `Skipped: ${esc(why)}.` : "Skipped.";
+}
+
+function render() {
+  if (!job) return;
+  const running = isRunning(job);
+  const states = {};
+  for (const c of CARDS) states[c.key] = stageState(c.key);
+  const activeIdx = CARDS.findIndex(c => states[c.key].state === "running");
+  renderHead(running, activeIdx);
+  renderSideBtn(running, activeIdx);
+  CARDS.forEach((c, i) => {
+    const s = states[c.key];
+    // the steps card stays usable when vision failed before it ran, so steps can be written by hand
+    const handWrite = c.key === "steps" && (editorOpen || (job.stage === "error" && !job.steps && s.state !== "error"));
+    const view = handWrite ? RENDER.steps(s)
+      : s.state === "pending" ? {sub: pendingSub(c.key), body: ""}
+      : s.state === "skipped" ? {sub: skippedSub(c.key), body: ""}
+      : RENDER[c.key](s);
+    applyCard(c, i, s, view, running, activeIdx);
+  });
+  $("#editor").hidden = !editorOpen;
+  renderLog();
+  renderFix();
+  tick();
+  const activeKey = activeIdx >= 0 ? CARDS[activeIdx].key : null;
+  if (activeKey && activeKey !== lastActive) scrollToCard(activeKey);
+  lastActive = activeKey;
+}
+
+function applyCard(c, i, s, view, running, activeIdx) {
+  const li = $(`#st-${c.key}`);
+  const key = c.key;
+  const nodeState = view.nodeState || s.state;
+  const foldable = running && s.state === "done" && activeIdx >= 0 && i < activeIdx;
+  li.dataset.state = s.state;
+  li.dataset.variant = view.variant || "";
+  li.dataset.verdict = view.verdict || "";
+  li.dataset.fold = foldable ? (ui.expanded.has(key) ? "open" : "collapsed") : "";
+  // node
+  const nodeKey = `node-${key}`, nh = `${nodeState}|${nodeHtml(nodeState, c.n)}`;
+  if (rendered[nodeKey] !== nh) { rendered[nodeKey] = nh; const n = $(`#${nodeKey}`); n.className = `node ${nodeState}`; n.innerHTML = nodeHtml(nodeState, c.n); }
+  // header
+  const open = ui.expanded.has(key);
+  const fold = foldable ? `<button type="button" class="btn ghost toggle" data-act="toggle-card" data-key="${key}" aria-expanded="${open}">${ic("chev", {s: 16, sw: 2.4, cls: "chev"})}${open ? "Hide" : "Show"} details</button>` : "";
+  const pill = view.pill !== undefined ? view.pill : statusPill(s, view);
+  setHtml(`ch-${key}`, `<div class="ch-main"><h2 id="h-${key}">${esc(c.title)}${view.titleExtra ? `<span class="t-suffix"> · ${esc(view.titleExtra)}</span>` : ""}</h2><p class="ch-sub">${view.sub || ""}</p></div>
+    <div class="ch-end">${view.extra || ""}${pill}${view.tail || ""}${fold}</div>`);
+  // body
+  const body = $(`#body-${key}`);
+  if (view.live) {
+    if (body.dataset.mode !== "live") { body.innerHTML = view.live.skeleton; body.dataset.mode = "live"; rendered[`body-${key}`] = null; }
+    view.live.patch(body);
+  } else {
+    if (body.dataset.mode) { delete body.dataset.mode; rendered[`body-${key}`] = null; }
+    if (setHtml(`body-${key}`, view.body || "")) body.querySelectorAll("pre.tb").forEach(p => { p.scrollTop = p.scrollHeight; });
+  }
+  if (key === "steps") body.hidden = editorOpen;
+}
+
+function scrollToCard(key) {
+  const el = $(`#st-${key}`);
+  if (!el) return;
+  // wait for the folded cards to settle, then put the running card right under the header
+  requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({behavior: reducedMotion() ? "auto" : "smooth", block: "start"})));
+}
+
+function renderHead(running, activeIdx) {
+  const v = verdictOf(job);
+  const t = times(), start = runStart();
+  const end = job.stage === "done" ? (t.tickets || {}).end : null;
+  const src = (job.meta || {}).source === "steps_json" ? "steps JSON" : (job.meta || {}).source === "hotline" ? "hotline call" : "screen recording";
+  const runs = (job.meta || {}).runs;
+  $("#jhMeta").innerHTML = `Run <span class="mono">#${esc(job.id)}</span> · started ${esc(clockHM(start))} · from ${src}${runs > 1 ? ` · run ${runs}` : ""}${end ? ` · finished in ${mmss(end - start)}` : ""}`;
+  $("#jhComplaint").textContent = `“${job.complaint}”`;
+  const pill = $("#statusPill");
+  let cls, html;
+  if (job.stage === "error") { cls = "err"; html = `${ic("warn", {s: 18, sw: 2.4})}Pipeline stopped`; }
+  else if (running) {
+    cls = "run";
+    const n = activeIdx >= 0 ? activeIdx + 1 : 0;
+    const label = n ? CARDS[activeIdx].title : (STAGE_LABEL[job.stage] || job.stage);
+    html = `${SPIN(20, 3)}${n ? `Stage ${n} of 7 · ` : ""}${esc(label)} <span class="mono elapsed" data-start="${start}"></span>`;
+  } else if (v) {
+    cls = v;
+    const tn = job.ticket && ticketNo(job.ticket.ticket_url);
+    const icon = v === "reproduced" ? ic("check", {s: 18, sw: 3}) : v === "not_a_bug" ? ic("info", {s: 18, sw: 2.6}) : ic("slash", {s: 18, sw: 2.4});
+    html = `${icon}${esc(VERDICT_LABEL[v])}${tn ? ` · ticket #${esc(tn)}` : ""}`;
+  } else { cls = "done"; html = "Done"; }
+  const key = cls + html;
+  if (rendered.__pill !== key) { rendered.__pill = key; pill.className = `spill ${cls}`; pill.innerHTML = html; }
+  $("#rerunBtn").hidden = running || !job.steps;
+  // a failure that no card shows (e.g. interrupted before a stage began) still needs a visible message
+  const shown = job.stage === "error" && CARDS.some(c => stageState(c.key).state === "error");
+  const banner = job.stage === "error" && !shown ? `Pipeline stopped${job.meta.failed_stage ? ` in ${STAGE_LABEL[job.meta.failed_stage] || job.meta.failed_stage}` : ""}: ${job.error || ""}` : "";
+  if (banner) { const n = $("#jhNotice"); n.textContent = banner; n.hidden = false; clearTimeout(flash.t); }
+  renderKnownIssue();
+}
+
+// known-bug memory (pipeline/memory.py): matched earlier report + existing ticket + "Nth report"
+function renderKnownIssue() {
+  const ki = job.known_issue, el = $("#jhKnown");
+  if (!el) return;
+  el.hidden = !ki;
+  if (!ki) return;
+  const n = +ki.count || 2, ord = n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({1: "st", 2: "nd", 3: "rd"}[n % 10] || "th"));
+  const url = typeof safeUrl === "function" ? safeUrl(ki.ticket_url) : ki.ticket_url;
+  const tk = ki.ticket_id ? (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Zendesk #${esc(ki.ticket_id)}</a>` : `Zendesk #${esc(ki.ticket_id)}`) : "";
+  const src = ki.source === "cognee" ? "Matched by Cognee memory" : ki.source === "signature" ? "Matched by identical server error signature" : "Matched by similar-report matcher (Cognee not configured)";
+  setHtml("jhKnown", `<b>Known issue · ${esc(ord)} report</b>${tk ? ` · ${tk}` : ""} — same as earlier report <span class="mono">${esc(ki.matched_job_id || "")}</span>${ki.matched_complaint ? `: “${esc(ki.matched_complaint.slice(0, 140))}”` : ""}${ki.confirmed ? " · confirmed by replay" : ""}<span class="kisrc">${esc(src)}${ki.explanation ? ` · ${esc(ki.explanation)}` : ""}</span>`);
+}
+
+function renderSideBtn(running, activeIdx) {
+  $("#submit").hidden = running;
+  $("#runBtn").hidden = !running;
+  if (running) setHtml("runBtn", `${SPIN(22, 3)}Reproducing… <span class="elapsed" style="font-variant-numeric:tabular-nums" data-start="${runStart()}"></span>`);
+}
+
+// ---------------------------------------------------------------- per-stage renderers
+function stepRows(steps) {
+  return steps.map(x => `<li><span class="sn">${esc(x.n)}</span><span class="act">${ic(x.action, {s: 15, sw: 2.2})}${esc(x.action)}</span>
+    <span class="tgt">${esc(x.target)}${x.value != null && x.value !== "" ? ` <code>${esc(x.value)}</code>` : ""}</span>
+    ${x.frame != null && frameIdx(x.frame) >= 0 ? `<a class="frame-link" role="button" tabindex="0" data-lb="kf" data-idx="${frameIdx(x.frame)}">Frame ${esc(x.frame)}</a>` : ""}</li>`).join("");
+}
+function frameIdx(f) { return (job.keyframes || []).findIndex(k => k.i === f); }
+function usedBy(frame) {
+  const ns = ((job.steps || {}).steps || []).filter(s => s.frame === frame).map(s => s.n);
+  if (!ns.length) return "";
+  return ns.length === 1 ? `Used by step ${ns[0]}` : `Used by steps ${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`;
+}
+
+const RENDER = {
+  keyframes(s) {
+    if (s.state === "error") return {sub: "The recording could not be processed.", body: errorBox()};
+    const n = job.keyframes.length;
+    if (s.state === "running" || !n) return {sub: "OpenCV is scanning the recording for frames where the screen changes.", body: ""};
+    return {
+      sub: `OpenCV picked ${n} frame${n === 1 ? "" : "s"} where the screen changes. Click a frame to enlarge it.`,
+      body: `<ul class="kf-strip">${job.keyframes.map((k, i) => `<li><button class="kf" type="button" data-lb="kf" data-idx="${i}" aria-label="Open frame ${k.i} at ${k.t.toFixed(1)} seconds">
+        <span class="kf-img"><img loading="lazy" src="${esc(art(k.path))}" alt=""></span><span class="kf-cap">Frame ${k.i} <span>· ${k.t.toFixed(1)}s</span></span></button></li>`).join("")}</ul>`,
+    };
+  },
+
+  steps(s) {
+    const canEdit = !isRunning(job) && (job.steps || job.stage === "error") && !editorOpen;
+    const editBtn = canEdit ? `<button type="button" class="btn" data-act="edit">${ic("pencil")}${job.steps ? "Edit steps" : "Write steps"}</button>` : "";
+    if (editorOpen) {
+      return {titleExtra: "editing", sub: "Saving reruns the pipeline from Agent replay. Keyframes are kept.", pill: "", body: "",
+        extra: `<button type="button" class="btn lg" data-act="cancel-edit"${ui.saving ? " disabled" : ""}>Cancel</button><button type="button" class="btn primary lg" data-act="save-rerun"${ui.saving ? " disabled" : ""}>${PLAY()}${ui.saving ? "Saving…" : "Save &amp; rerun"}</button>`};
+    }
+    if (s.state === "pending") return {sub: "Not run. You can write the steps by hand and replay them.", extra: editBtn, body: ""};
+    if (s.state === "error") return {sub: "The vision model could not write steps. You can write them by hand.", extra: editBtn, body: errorBox()};
+    if (!job.steps) return {sub: "The vision model is reading the frames and writing repro steps.", extra: editBtn, body: ""};
+    const st = job.steps, n = st.steps.length, provided = s.provided;
+    return {
+      sub: provided ? `${n} reproduction step${n === 1 ? "" : "s"} provided directly. Keyframes and vision were skipped.` : `The vision model wrote ${n} reproduction step${n === 1 ? "" : "s"} from the keyframes.`,
+      extra: editBtn,
+      body: `<div style="font-size:17px;font-weight:650;margin-bottom:10px">${esc(st.summary)}</div><ol class="steps">${stepRows(st.steps)}</ol>
+        <div class="ea"><div><b>Expected</b>${esc(st.expected)}</div><div><b>Customer saw</b>${esc(st.actual)}${st.error_text ? `<br><code>${esc(st.error_text)}</code>` : ""}</div></div>`,
+    };
+  },
+
+  replay(s) { return renderReplay(s); },
+
+  verdict(s) {
+    const rp = job.replay, r = rp.result, v = verdictOf(job);
+    const errs = rp.server_errors || [];
+    const ids = errs.map(e => e.error_id);
+    const matched = r.error_text && errs.find(e => e.error_id && r.error_text.includes(e.error_id))
+      || (r.observed && errs.find(e => e.error_id && r.observed.includes(e.error_id)));
+    const shots = rp.screenshots || [];
+    const sub = v === "reproduced" ? `It's a real bug, confirmed on the live shop${rp.duration_s ? ` in ${fmtDur(rp.duration_s)}` : ""}.`
+      : v === "not_a_bug" ? "Expected behaviour: the shop behaved as designed, so no engineering ticket is needed."
+      : "The agent followed the steps, but the problem did not occur.";
+    const iconPath = v === "reproduced" ? ic("check", {s: 50, sw: 3}) : v === "not_a_bug" ? ic("info", {s: 46, sw: 2.4}) : ic("slash", {s: 42, sw: 2.4});
+    const ev = errs.map(e => {
+      const lines = String(e.traceback || "").replace(/\s+$/, "").split("\n");
+      let hit = lines.length - 1; while (hit > 0 && !lines[hit].trim()) hit--;
+      const tb = lines.map((l, i) => i === hit ? `<span class="hit">${esc(l)}</span>` : esc(l)).join("\n");
+      return `<details class="evidence" ${matched === e ? "open" : ""}><summary>${ic("chev", {s: 18, sw: 2.4, cls: "chev"})}Server log evidence
+        <span class="ev-r">${esc(e.method || "")} ${esc(e.path || "")}${e.status != null ? ` · ${esc(e.status)}` : ""} · ${esc(clock(e.ts))}</span></summary>
+        ${e.error ? `<div class="srv-line">${e.error_id ? `error_id=<b>${esc(e.error_id)}</b> · ` : ""}${esc(e.error)}</div>` : ""}${e.traceback ? `<pre class="tb">${tb}</pre>` : ""}</details>`;
+    }).join("");
+    const errShown = r.error_text && !(r.observed || "").includes(r.error_text)
+      ? `<div class="errtext">${highlightIds(r.error_text, ids)}</div>` : "";
+    const body = `<div class="${v} ra-up">
+      <div class="vd"><div class="vd-main">
+        <div class="vd-eyebrow">Verdict</div>
+        <h2 class="vd-title">${esc(VERDICT_LABEL[v])}${iconPath}</h2>
+        <p class="vd-sub">${esc(sub)}</p>
+        ${r.observed ? `<div class="vd-obs"><h4>Observed</h4><p>${formatObserved(r.observed, ids)}</p></div>` : ""}
+        ${errShown}
+      </div>
+      ${shots.length ? `<figure class="vd-fig"><button type="button" data-lb="shots" data-idx="${shots.length - 1}" aria-label="Open the agent's final screenshot"><img src="${esc(art(shots[shots.length - 1]))}" alt="Agent's final screenshot"></button><figcaption>Agent's final screenshot</figcaption></figure>` : ""}
+      </div>
+      ${matched ? `<div class="match">${`<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" style="flex:none"><circle cx="12" cy="12" r="10" fill="#157A3A"></circle><path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>`}<span>Error ID <code>${esc(matched.error_id)}</code> matches the server log</span></div>` : ""}
+      ${ev}
+      ${r.notes ? `<details class="notes"><summary>${ic("chev", {s: 18, sw: 2.4, cls: "chev"})}Agent notes</summary><p>${esc(String(r.notes).replace(/\*\*(.+?)\*\*/g, "$1"))}</p></details>` : ""}
+      ${v === "not_reproduced" && !isRunning(job) && job.steps ? `<div class="vd-actions"><button type="button" class="btn lg" data-act="edit">Edit steps and rerun</button></div>` : ""}
+    </div>`;
+    const label = VERDICT_LABEL[v] + (matched ? ` · Error ID ${matched.error_id} matches the server log` : r.observed ? ` · ${r.observed.slice(0, 90)}${r.observed.length > 90 ? "…" : ""}` : "");
+    return {verdict: v, sub: esc(label), body};
+  },
+
+  minimise(s) {
+    const t = times().minimise || {};
+    const warn = lastEvent(e => e.kind === "warning" && sinceStage("minimise")(e));
+    const warnHtml = t.error && warn ? `<div class="warn-box">${esc(warn.message)}</div>` : "";
+    const orig = (job.steps || {}).steps || [];
+    if (job.minimise) {
+      const m = job.minimise, need = m.necessary || [];
+      const key = x => `${x.action}|${x.target}|${x.value ?? ""}`;
+      // necessary steps normally keep their original n; if renumbered, match in order by content
+      const byN = new Map(orig.map(x => [x.n, x]));
+      let needSet;
+      if (need.every(x => byN.has(x.n) && key(byN.get(x.n)) === key(x))) needSet = new Set(need.map(x => byN.get(x.n)));
+      else { needSet = new Set(); let j = 0; for (const x of orig) if (j < need.length && key(x) === key(need[j])) { needSet.add(x); j++; } }
+      const total = m.original_count || orig.length;
+      const trials = (m.trials || []).filter(x => !x.verify), verify = (m.trials || []).find(x => x.verify);
+      const dropped = total - need.length;
+      const rows = (orig.length ? orig : need).map(x => {
+        const keep = !orig.length || needSet.has(x);
+        return `<li class="${keep ? "need" : "drop-s"}"><span class="sn">${esc(x.n)}</span><span class="t"><b>${esc(x.action)}</b> ${esc(x.target)}${x.value != null && x.value !== "" ? ` <code>${esc(x.value)}</code>` : ""}</span>${keep ? "" : `<span class="nn">not needed</span>`}</li>`;
+      }).join("");
+      const rm = verify ? [].concat(verify.removed || []) : [];
+      return {
+        sub: `${total} steps down to ${need.length}, found by leaving one step out at a time.`,
+        body: `${warnHtml}<div class="hero-n"><div class="nums" role="img" aria-label="${total} steps reduced to ${need.length} steps"><span class="big from">${total}</span>${ic("arrow", {s: 44, sw: 2.4, style: "color:#5B3FD6"})}<span class="big to">${need.length}</span><span class="unit">steps</span></div>
+          <p>Customer took ${total} steps; the bug needs only ${need.length}.</p></div>
+          ${trials.length ? `<div class="prog"><div class="prog-h"><span><strong>${trials.length} of ${trials.length} trials</strong> · one replay per step left out</span><span>${dropped} step${dropped === 1 ? "" : "s"} not needed</span></div><div class="bar" role="progressbar" aria-valuenow="${trials.length}" aria-valuemin="0" aria-valuemax="${trials.length}" aria-label="Trials"><i style="width:100%"></i></div></div>` : ""}
+          ${trialChips(trials)}
+          ${verify ? `<div class="verify${verify.reproduced ? "" : " bad"}">${ic(verify.reproduced ? "check" : "warn", {s: 18, sw: 2.6})}<span>${verify.reproduced
+            ? `Verified: the ${need.length}-step version${rm.length ? ` (without step${rm.length > 1 ? "s" : ""} ${rm.join(", ")})` : ""} still reproduces the bug.`
+            : `The shortened version did not reproduce on verification, so all ${total} steps were kept.`}</span></div>` : ""}
+          <ol class="msteps">${rows}</ol>`,
+      };
+    }
+    if (s.state !== "running") return {sub: "The shortest-repro search did not finish.", body: warnHtml || errorBox()};
+    const p = (job.meta || {}).minimise_progress || {};
+    const done = p.done || 0, total = p.total || 0;
+    const pct = total ? Math.round(100 * done / total) : 4;
+    const tr = progressTrials();
+    const finished = new Set(tr.map(x => String(x.removed)));
+    // steps that have not reported yet: everything except the untested first navigate step
+    let queued = [];
+    if (total) {
+      const open = orig.filter((x, i) => !(i === 0 && x.action === "navigate") && !finished.has(String(x.n)));
+      queued = open.slice(0, Math.max(0, total - done));
+    }
+    const m0 = (times().minimise || {}).start || runStart();
+    const left = done > 0 && total > done ? ` · about ${mmss(((Date.now() / 1000 - m0) / done) * (total - done))} left` : "";
+    return {
+      sub: "Replaying the steps with one step left out each time, to see which ones matter.",
+      body: `<div class="prog"><div class="prog-h big"><span class="b">${total ? `${done} of ${total} trials finished` : "Starting the first trials…"}</span><span>${esc(left.replace(/^ · /, ""))}</span></div>
+        <div class="bar" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}" aria-label="Trials finished"><i style="width:${pct}%"></i></div></div>
+        ${trialChips(tr, queued)}`,
+    };
+  },
+
+  tickets(s) {
+    if (s.state === "error") return {sub: "The ticket could not be filed.", body: errorBox()};
+    if (!job.ticket) return {sub: "Filing the Zendesk ticket and opening an incident…", body: ""};
+    const t = job.ticket, v = t.verdict;
+    const mdUrl = t.ticket_path ? art(t.ticket_path) : art("ticket.md");
+    if (!(mdUrl in mdCache)) { mdCache[mdUrl] = null; fetch(mdUrl).then(r => r.ok ? r.text() : "").then(x => { mdCache[mdUrl] = x; render(); }).catch(() => {}); }
+    const md = mdCache[mdUrl];
+    const ttl = (job.steps && job.steps.summary) || job.complaint;
+    const tn = ticketNo(t.ticket_url), inc = incidentNo(t.incident_url);
+    const zUrl = safeUrl(t.ticket_url), iUrl = safeUrl(t.incident_url);
+    const zd = zUrl
+      ? `<article class="tile"><div class="tile-h"><span class="tile-ic" aria-hidden="true">${ic("ticket", {s: 20})}</span><span class="l">Zendesk ticket</span></div>
+          <div class="ref">${tn ? "#" + esc(tn) : "Filed"}</div><div class="ttl">${esc(ttl)}</div><div class="sub">${esc(VERDICT_LABEL[v] || v)} · severity ${esc(t.severity)}</div>
+          <a class="open" href="${esc(zUrl)}" target="_blank" rel="noopener">Open in Zendesk ${ic("ext", {s: 14, sw: 2.6})}</a></article>`
+      : `<article class="tile off"><div class="tile-h"><span class="tile-ic" aria-hidden="true">${ic("ticket", {s: 20})}</span><span class="l">Zendesk ticket</span></div>
+          <div class="ref small">${config.zendesk ? "Not filed" : "Saved locally"}</div><div class="why">${config.zendesk ? "No Zendesk ticket was filed for this report." : "Zendesk is not configured. The write-up was saved as ticket.md."}</div></article>`;
+    const ic2 = iUrl
+      ? `<article class="tile"><div class="tile-h"><span class="tile-ic" aria-hidden="true">${ic("warn", {s: 20})}</span><span class="l">Incident.io incident</span></div>
+          <div class="ref">${inc ? "INC-" + esc(inc) : "Opened"}</div><div class="ttl">${esc(ttl)}</div><div class="sub">Severity ${esc(t.severity)}${tn ? ` · linked to #${esc(tn)}` : ""}</div>
+          <a class="open" href="${esc(iUrl)}" target="_blank" rel="noopener">Open in Incident.io ${ic("ext", {s: 14, sw: 2.6})}</a></article>`
+      : t.incident_preview ? (() => {
+        // High severity but no INCIDENTIO_API_KEY: the would-be payload was saved locally, nothing was sent.
+        const pUrl = art(t.incident_preview);
+        if (!(pUrl in mdCache)) { mdCache[pUrl] = null; fetch(pUrl).then(r => r.ok ? r.text() : "").then(x => { mdCache[pUrl] = x; render(); }).catch(() => {}); }
+        let pv = null; try { pv = mdCache[pUrl] ? JSON.parse(mdCache[pUrl]) : null; } catch (x) { pv = null; }
+        const pl = (pv && pv.payload) || {};
+        const pSev = (pl.severity && pl.severity.name) || t.severity;
+        const pTn = ticketNo(pv ? pv.zendesk_ticket_url : t.ticket_url);
+        return `<article class="tile off"><div class="tile-h"><span class="tile-ic" aria-hidden="true">${ic("warn", {s: 20})}</span><span class="l">Incident.io incident</span></div>
+          <div class="ref small">Preview</div><div class="ttl">${esc(pl.name || "Customer bug: " + ttl)}</div><div class="sub">Severity ${esc(pSev)}${pTn ? ` · linked to #${esc(pTn)}` : " · no Zendesk ticket linked"}</div>
+          <div class="why">Preview — not sent (API key needed). This is the incident that would be opened.</div>
+          <a class="open" href="${esc(pUrl)}" target="_blank" rel="noopener">View incident_preview.json ${ic("ext", {s: 14, sw: 2.6})}</a></article>`;
+      })()
+      : `<article class="tile off"><div class="tile-h"><span class="tile-ic" aria-hidden="true">${ic("warn", {s: 20})}</span><span class="l">Incident.io incident</span></div>
+          <div class="ref small">Not opened</div><div class="why">${v !== "reproduced" ? "Incidents are only opened for reproduced bugs." : config.incidentio ? "No incident was opened for this report." : "Incident.io is not configured."}</div></article>`;
+    const sev = `<span class="pill sev-${esc(t.severity)}">Severity · ${esc(t.severity.charAt(0).toUpperCase() + t.severity.slice(1))}</span>`;
+    const sub = v === "reproduced" ? ((t.ticket_url || t.incident_url ? "Filed for engineering." : "Saved locally as ticket.md.") + (t.incident_url ? " An incident was opened too." : ""))
+      : v === "not_a_bug" ? "Logged for the record. No incident: nothing is broken." : "Logged for follow-up. No incident: the bug did not reproduce.";
+    return {
+      sub: esc(sub), extra: sev,
+      body: `<div class="tk-grid">${zd}${ic2}</div>
+        <div class="md-row">${ic("doc", {s: 18})}<a href="${esc(mdUrl)}" target="_blank" rel="noopener">View ticket.md</a><span>· the full write-up</span></div>
+        ${md ? `<details class="md-prev"><summary>${ic("chev", {s: 18, sw: 2.4, cls: "chev"})}Ticket preview</summary><pre class="tb">${esc(md)}</pre></details>` : ""}`,
+    };
+  },
+
+  reply(s) {
+    if (!job.ticket) return {sub: "Drafting the customer reply…", body: ""};
+    const t = job.ticket, tn = ticketNo(t.ticket_url);
+    const paras = String(t.reply || "(no reply text)").split(/\n{2,}/).map(p => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+    const voice = t.reply_audio
+      ? `<div class="voice"><div class="player" data-player>${`<button type="button" class="play" data-act="play" aria-label="Play voice note">${PLAY()}</button>`}
+          <span class="wave" aria-hidden="true">${WAVE.map(h => `<i style="height:${h}px"></i>`).join("")}</span><span class="ptime" data-ptime>0:00</span>
+          <audio preload="metadata" src="${esc(art(t.reply_audio))}" data-audio></audio></div><span class="plain">Voice note · ElevenLabs</span></div>`
+      : `<div class="novoice">${ic("mute", {s: 18})}${config.elevenlabs ? "No voice note was generated for this reply" : "No voice note: ElevenLabs is not configured"}</div>`;
+    return {
+      sub: esc(tn ? `Written for the customer and added to ticket #${tn}.` : "Written for the customer."),
+      body: `<div class="reply"><span class="avatar" aria-hidden="true" style="font-size:14px">ABP</span><div class="reply-main">
+        <div class="reply-who"><b>ABP</b><span>to the customer${t.ticket_url ? " · via Zendesk" : ""}</span></div>
+        <div class="bubble">${paras}</div>${voice}
+        <div class="btn-row"><button type="button" class="btn" data-act="copy-reply">${ic("copy")}Copy reply</button></div></div></div>`,
+    };
+  },
+};
+const WAVE = [10, 16, 22, 14, 26, 30, 18, 12, 24, 28, 20, 14, 10, 18, 26, 22, 16, 30, 24, 12, 18, 28, 20, 14, 22, 26, 16, 10, 20, 24, 18, 12, 16, 22, 14, 10];
+
+// ---------------------------------------------------------------- shortest repro: trial chips
+function progressTrials() {
+  const since = sinceStage("minimise");
+  return (job.events || []).filter(e => e.kind === "minimise" && e.removed != null && since(e)).map(e => ({removed: e.removed, reproduced: e.reproduced, status: e.status}));
+}
+function trialChips(trials, queued) {
+  const chips = (trials || []).slice().sort((a, b) => a.removed - b.removed).map(t => {
+    const said = t.agent_said === undefined || t.agent_said === null ? "" : (t.agent_said ? "reproduced" : "did not reproduce");
+    const dis = said && !!t.agent_said !== !!t.reproduced;
+    const tip = said ? `Agent said it ${said}${dis ? "; the server log disagrees, so the server log decided" : ""}` : "";
+    if (t.status === "error") return `<li class="warn" title="Trial errored, step kept to be safe">−${esc(t.removed)} ${ic("warn", {s: 14, sw: 2.6})} error, kept</li>`;
+    return t.reproduced
+      ? `<li class="ok" title="${esc(tip || "Still reproduces without it, so the step is not needed")}">−${esc(t.removed)} ${ic("check", {s: 14, sw: 3})} still reproduces${dis ? ` <small>agent said no</small>` : ""}</li>`
+      : `<li title="${esc(tip || "The bug disappears without it, so the step is needed")}">−${esc(t.removed)} ${ic("x", {s: 14, sw: 3})} needed${dis ? ` <small>agent said yes</small>` : ""}</li>`;
+  });
+  const q = (queued || []).map(x => `<li class="q" title="Not run yet">−${esc(x.n)}</li>`);
+  if (!chips.length && !q.length) return "";
+  return `<ul class="trials" aria-label="Trial results">${chips.join("")}${q.join("")}</ul>`;
+}
+
+// ---------------------------------------------------------------- agent replay
+// events are append-only across re-runs: only show the ones from the current run of a stage
+function sinceStage(stage) {
+  const st = (times()[stage] || {}).start, runs = (job.meta || {}).runs || 1;
+  return e => st ? e.ts >= st - 1 : runs <= 1;
+}
+function replayEvents() { const since = sinceStage("replay"); return (job.events || []).filter(e => e.kind === "replay" && e.message && since(e)); }
+function replayStart(evs) { return (times().replay || {}).start || (evs[0] || {}).ts || job.created_at; }
+function parseAction(msg) {
+  const m = /→\s*(\w+)\(([\s\S]*)$/.exec(msg || "");
+  if (!m) return null;
+  const args = m[2];
+  const el = /element='([^']*)/.exec(args), tx = /text='([^']*)/.exec(args), url = /url='([^']*)/.exec(args);
+  const verb = {click_web: "click", write: "type", go_to_web: "navigate", scroll_web: "scroll", scroll: "scroll", answer: "report findings"}[m[1]] || m[1].replace(/_web$/, "");
+  return {verb, target: (el && el[1]) || (url && url[1]) || "", text: tx && tx[1]};
+}
+function logLine(e, t0) {
+  const raw = String(e.message || "").replace(/\*\*(.+?)\*\*/g, "$1");
+  let text = raw, cls = "";
+  if (/^Viewing\s/.test(raw)) { text = raw.replace(/\s*\(https?:[^)]*\)?\s*$/, ""); cls = "obs"; }
+  else if (/^(Session|Agent (started|answered|finished)|Starting\s|\[mock\] Starting)/.test(raw)) cls = "obs";
+  else {
+    const stripped = raw.replace(/\s*→\s*\w+\([\s\S]*$/, "").trim();
+    if (stripped) text = stripped;
+    else { const a = parseAction(raw); if (a) text = `${a.verb}${a.target ? " “" + a.target + "”" : ""}`; }
+  }
+  if (/error id|something went wrong|£-|-£|exception|traceback|crash|bug is (fully )?confirmed|reproduced the/i.test(text) && !/^Session/.test(raw)) cls = "warn";
+  return {rel: mmss(Math.max(0, (e.ts || t0) - t0)), text, full: raw, cls};
+}
+function logHtml(l, now) {
+  return `<li class="lg ${l.cls}${now ? " now" : ""}"><span class="t">${esc(l.rel)}</span><span class="m" title="${esc(l.full)}">${esc(l.text)}${now ? DOTS : ""}</span></li>`;
+}
+function patchLog(ul, lines, live, placeholder) {
+  const prev = +ul.dataset.n || 0;
+  if (!lines.length) { setIf(ul, `<li class="lg obs"><span class="t">0:00</span><span class="m">${esc(placeholder)}</span></li>`); ul.dataset.n = 0; return; }
+  if (prev === 0 || lines.length < prev || lines.length - prev > 40) {
+    ul.dataset.h = ""; ul.innerHTML = lines.map((l, i) => logHtml(l, live && i === lines.length - 1)).join("");
+  } else if (lines.length > prev) {
+    const last = ul.lastElementChild;
+    if (last) { last.classList.remove("now"); const d = last.querySelector(".ra-blink"); if (d) last.querySelectorAll(".ra-blink").forEach(x => x.remove()); }
+    ul.insertAdjacentHTML("beforeend", lines.slice(prev).map((l, k) => logHtml(l, live && prev + k === lines.length - 1).replace('<li class="lg', '<li class="ra-up lg')).join(""));
+  }
+  ul.dataset.n = lines.length;
+}
+function isWaiting(rs) {
+  const st = String(rs.status || "").toLowerCase(), msg = String(rs.message || "");
+  return st === "queued" || st === "pending" || /capacity|\b429\b|rate.?limit|no browser slot/i.test(msg);
+}
+
+const LIVE_SKELETON = `<div class="rp-grid">
+  <div style="min-width:0">
+    <div class="browser">
+      <div class="b-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="b-url">${ic("lock", {s: 13, sw: 2.4})}<span class="u-url"></span></span>
+        <span class="b-live"><i class="ra-pulse"></i>LIVE</span></div>
+      <div class="viewport">
+        <img class="v-img" alt="Latest agent screenshot" data-lb="one" hidden>
+        <div class="v-ph">${SPIN(32, 3)}<span>The agent is driving a real browser on the shop.<br>Screenshots appear here.</span></div>
+      </div>
+    </div>
+    <div class="step-line"></div>
+    <div class="segs" aria-hidden="true"></div>
+  </div>
+  <div class="logp"><div class="logp-in">
+    <div class="logp-h"><h3>Agent log</h3><span>streaming</span></div>
+    <div class="logp-scroll"><ol class="logp-list" aria-live="polite"></ol></div>
+  </div></div>
+</div>`;
+
+function renderReplay(s) {
+  const rs = job.replay_status || {}, rp = job.replay;
+  const steps = (job.steps || {}).steps || [];
+  const evs = replayEvents(), t0 = replayStart(evs);
+  const opts = (job.meta || {}).opts || {};
+  const agent = (rp && rp.agent) || rs.agent || opts.agent || config.agent || "H agent";
+  const sess = (rp && rp.session_id) || rs.session_id || (evs.slice().reverse().find(e => e.session_id) || {}).session_id;
+  const viewUrl = safeUrl(rs.view_url || (evs.slice().reverse().find(e => e.view_url) || {}).view_url
+    || (sess && !config.mock ? `${config.h_view_base || "https://platform.hcompany.ai"}/agent-view/${encodeURIComponent(sess)}` : ""));
+  const agentChip = `<span class="agent" title="${sess ? "session " + esc(sess) : ""}">${ic("robot", {s: 18})}${esc(agent)}</span>`;
+  const lines = evs.map(e => logLine(e, t0));
+  const shots = (rp && rp.screenshots) || [];
+  const shot = shots.length ? shots[shots.length - 1] : (rs.screenshot || (evs.slice().reverse().find(e => e.screenshot) || {}).screenshot || "");
+
+  if (s.state === "error") {
+    return {
+      sub: "The agent replay did not finish.", extra: agentChip,
+      body: `${errorBox()}<div class="btn-row">${job.steps ? `<button type="button" class="btn dark lg" data-act="rerun">${ic("refresh", {s: 18, sw: 2.4})}Retry from here</button>` : ""}
+        ${lines.length ? `<button type="button" class="btn lg" data-act="toggle-log">${ui.logOpen ? "Hide" : "View"} agent log</button>` : ""}
+        ${viewUrl ? `<a class="btn lg" href="${esc(viewUrl)}" target="_blank" rel="noopener">Watch recording on H ${ic("ext", {s: 15, sw: 2.6})}</a>` : ""}</div>
+        ${ui.logOpen ? fullLog(lines) : ""}`,
+    };
+  }
+
+  if (s.state === "running") {
+    const watch = viewUrl
+      ? `<a class="btn primary lg" href="${esc(viewUrl)}" target="_blank" rel="noopener">Watch live on H ${ic("ext", {s: 16, sw: 2.6})}</a>`
+      : (config.mock ? "" : `<a class="btn off lg" aria-disabled="true" role="link" title="The live view link appears once the session starts">Watch live on H ${ic("ext", {s: 16, sw: 2.6})}</a>`);
+    if (isWaiting(rs)) {
+      const msg = String(rs.message || "");
+      const cap = /capacity|\b429\b|rate.?limit|no browser slot/i.test(msg) || String(rs.status).toLowerCase() === "queued";
+      const attempts = [];
+      for (const e of evs) {
+        if (!/capacity|\b429\b|retry|queued|no browser slot/i.test(e.message)) continue;
+        const r = /retry\s*(\d+)/i.exec(e.message), c = /capacity|\b429\b|no browser slot/i.test(e.message);
+        const lbl = r ? `Retry ${r[1]} · ${c ? "at capacity" : "waiting"}` : (c ? "Attempt 1 · at capacity" : String(e.message).slice(0, 40));
+        if (!attempts.includes(lbl)) attempts.push(lbl);
+      }
+      const wpill = `<span class="pill wait" role="status">${ic("hourglass", {s: 16, sw: 2.4})}${cap ? "Waiting for capacity" : "Starting browser"} <span class="elapsed mono" data-start="${s.start || t0}"></span></span>`;
+      return {
+        variant: "waiting", nodeState: "waiting", pill: wpill, extra: agentChip, tail: watch || "",
+        sub: esc(`${steps.length ? steps.length + " steps ready. " : ""}${cap ? "Waiting for H to hand us a cloud browser." : "H is launching a cloud browser for the replay."}`),
+        body: `<div class="rp-grid"><div style="min-width:0">
+          <div class="browser"><div class="b-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="b-url dim"><span>no browser session yet</span></span></div>
+            <div class="wait-view"><div class="ring"><svg class="spin slow" width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true"><circle cx="42" cy="42" r="36" stroke="#E3E6EB" stroke-width="7"></circle><circle cx="42" cy="42" r="36" stroke="#5B3FD6" stroke-width="7" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="150"></circle></svg><span class="ring-t elapsed" data-start="${s.start || t0}"></span></div>
+              <div class="wait-t">${cap ? "Waiting for a browser slot" : "Launching a cloud browser"}</div>
+              <p class="wait-m">${esc(msg || (cap ? "H is at capacity, waiting for a browser slot" : "Session pending"))}</p>
+              <p class="wait-s">The replay starts as soon as a slot opens. Nothing is lost while we wait.</p></div></div>
+          ${attempts.length > 1 ? `<ul class="attempts" aria-label="Attempts">${attempts.slice(-4).map((a, i, arr) => `<li class="${i === arr.length - 1 ? "now" : ""}" title="${esc(a)}">${i === arr.length - 1 ? "<i class=\"ra-pulse\"></i>" : ic("x", {s: 14, sw: 3})}${esc(a)}</li>`).join("")}</ul>` : ""}
+          </div>
+          <div class="logp"><div class="logp-in"><div class="logp-h"><h3>Agent log</h3><span>waiting</span></div>
+            <div class="logp-scroll"><ol class="logp-list" aria-live="polite">${lines.length ? lines.map((l, i) => logHtml(l, i === lines.length - 1)).join("") : `<li class="lg obs"><span class="t">0:00</span><span class="m">Requesting a cloud browser from H</span></li>`}</ol></div></div></div>
+        </div>`,
+      };
+    }
+    // live: patched in place so the screenshot and log never flicker
+    const prog = replayProgress(evs, steps);
+    const lastMsg = evs.length ? evs[evs.length - 1].message : "";
+    const act = parseAction(lastMsg);
+    const urlM = [...evs].reverse().map(e => /^Viewing .*\((https?:\/\/[^)\s]+)/.exec(e.message || "")).find(Boolean);
+    const urlText = urlM ? shopHost(urlM[1]) : shopHost(config.shop_url) || "starting…";
+    let stepHtml, segHtml = "";
+    const N = steps.length;
+    if (prog && prog.cur) {
+      const st = prog.exact ? steps[prog.cur - 1] : null;
+      const what = st ? `<em>· ${esc(st.action)}</em> ${esc(st.target)}${st.value ? ` <code class="mono">${esc(st.value)}</code>` : ""}` : (act ? `<em>· ${esc(act.verb)}</em> ${esc(act.target || act.text || "")}` : "");
+      stepHtml = `<span class="cur">${prog.exact ? "" : "≈ "}Step ${prog.cur} of ${N} ${what}</span><span class="done-n">${prog.exact ? "" : "about "}${prog.cur - 1} step${prog.cur - 1 === 1 ? "" : "s"} done</span>`;
+      segHtml = Array.from({length: N}, (_, i) => `<i class="${i < prog.cur - 1 ? "on" : i === prog.cur - 1 ? "cur ra-blink" : ""}"></i>`).join("");
+    } else {
+      stepHtml = `<span class="cur"><em>Starting the agent…</em></span><span class="done-n">${N} steps to replay</span>`;
+      segHtml = Array.from({length: N}, () => "<i></i>").join("");
+    }
+    return {
+      variant: "live", extra: agentChip, tail: watch,
+      sub: "An H computer-use agent is replaying the steps in a cloud browser on the shop.",
+      live: {skeleton: LIVE_SKELETON, patch(body) {
+        const img = $(".v-img", body), ph = $(".v-ph", body), src = shot ? art(shot) : "";
+        if (src) { if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; } img.hidden = false; ph.hidden = true; }
+        $(".u-url", body).textContent = urlText;
+        setIf($(".step-line", body), stepHtml);
+        const sg = $(".segs", body); setIf(sg, segHtml); sg.style.gridTemplateColumns = `repeat(${Math.max(1, N)},minmax(0,1fr))`;
+        patchLog($(".logp-list", body), lines, true, "Launching agent session…");
+      }},
+    };
+  }
+
+  // done: compact card
+  const keyLines = lines.filter(l => !l.cls.includes("obs") || l.cls.includes("warn")).slice(-3);
+  const lastKey = keyLines.length - 1;
+  const bad = rp && rp.status && rp.status !== "completed" ? `<span class="pill err">${esc(rp.status)}</span>` : "";
+  return {
+    extra: agentChip + bad,
+    tail: "",
+    sub: esc(`Replayed ${steps.length ? steps.length + " steps" : "the steps"} in a cloud browser on the shop${rp && rp.duration_s ? ` in ${fmtDur(rp.duration_s)}` : ""}.`),
+    body: `<div class="rp-done">
+      ${shot ? `<button type="button" class="rp-thumb" data-lb="${shots.length ? "shots" : "one"}" data-idx="${Math.max(0, shots.length - 1)}" data-src="${esc(art(shot))}" aria-label="Open the agent's final screenshot"><img src="${esc(art(shot))}" alt="Agent's final screenshot" loading="lazy"></button>` : ""}
+      <div class="rp-done-main">
+        ${keyLines.length ? `<ol class="keylines">${keyLines.map((l, i) => `<li class="lg ${l.cls}" title="${esc(l.full)}"><span class="t">${esc(l.rel)}</span><span class="m">${esc(l.text)}</span></li>`).join("")}</ol>` : ""}
+        <div class="btn-row" style="margin-top:0">
+          ${viewUrl ? `<a class="btn lg" href="${esc(viewUrl)}" target="_blank" rel="noopener">Watch recording on H ${ic("ext", {s: 15, sw: 2.6})}</a>` : ""}
+          ${lines.length ? `<button type="button" class="btn ghost lg" data-act="toggle-log">${ui.logOpen ? "Hide" : "Show"} full agent log (${lines.length})</button>` : ""}
+        </div></div></div>
+      ${ui.logOpen ? fullLog(lines) : ""}
+      ${shots.length > 1 ? `<div class="shots-h">Agent screenshots (${shots.length}). Click one to enlarge.</div><ul class="shots">${shots.map((u, i) => `<li><button type="button" class="shot" data-lb="shots" data-idx="${i}" aria-label="Open agent screenshot ${i + 1}"><span class="si"><img loading="lazy" src="${esc(art(u))}" alt=""></span>#${i + 1}</button></li>`).join("")}</ul>` : ""}`,
+  };
+}
+function fullLog(lines) { return `<div class="fulllog"><ol class="logp-list">${lines.map(l => logHtml(l, false)).join("")}</ol></div>`; }
+function replayProgress(evs, steps) {
+  const N = steps.length;
+  if (!N) return null;
+  for (let i = evs.length - 1; i >= 0; i--) {                       // mock replays announce "Step n: ..." exactly
+    const m = /^\[mock\] Step (\d+)\b/.exec(evs[i].message || "");
+    if (m) return {cur: Math.min(N, +m[1]), exact: true};
+  }
+  const acts = evs.filter(e => /→\s*\w+\(/.test(e.message || "") && !/→\s*answer\(/.test(e.message)).length;
+  const started = evs.some(e => /^Viewing /.test(e.message || "")) || acts > 0;
+  return started ? {cur: Math.min(N, acts + 1), exact: false} : null;   // real agents do not report a step number: estimate from tool calls
+}
+
+// ---------------------------------------------------------------- live event log
+function renderLog() {
+  const ev = job.events || [];
+  const html = ev.slice().reverse().map(e => `<li><span class="k">${esc(clock(e.ts))}</span><span class="k ${esc(e.kind)}">${esc(e.kind)}</span><span>${esc(e.message)}</span></li>`).join("");
+  if (rendered.__log !== html) { rendered.__log = html; $("#logList").innerHTML = html; }
+  $("#logCount").textContent = ev.length ? `(${ev.length} events)` : "";
+}
+function tick() {
+  const now = Date.now() / 1000;
+  $$(".elapsed[data-start]").forEach(el => {
+    const end = el.dataset.end ? +el.dataset.end : now;
+    el.textContent = mmss(end - +el.dataset.start);
+  });
+}
+setInterval(tick, 250);
+
+// ---------------------------------------------------------------- edit + rerun
+const SKELETON = () => ({summary: job.complaint, start_path: "/", steps: [{n: 1, action: "navigate", target: "Shop home page", value: "/", frame: null}], expected: "", actual: "", error_text: null});
+function openEditor() {
+  if (!job) return;
+  editorOpen = true;
+  $("#editorText").value = JSON.stringify(job.steps || SKELETON(), null, 2);
+  $("#editErr").textContent = "";
+  updateValidity();
+  ui.expanded.add("steps");
+  rendered["ch-steps"] = null; render();
+  $("#editor").scrollIntoView({block: "nearest"});
+  $("#editorText").focus();
+}
+function closeEditor() { editorOpen = false; rendered["ch-steps"] = null; render(); }
+function updateValidity() {
+  const v = $("#editValid");
+  try {
+    const d = JSON.parse($("#editorText").value);
+    const arr = Array.isArray(d) ? d : d && d.steps;
+    if (!Array.isArray(arr)) throw new Error('expected an object with a "steps" array');
+    const acts = [...new Set(arr.map(x => x && x.action).filter(Boolean))];
+    v.className = "valid";
+    v.innerHTML = `${CHECK_CIRCLE.replace('width="20" height="20"', 'width="18" height="18"')}Valid JSON · ${arr.length} step${arr.length === 1 ? "" : "s"}${acts.length ? " · actions: " + esc(acts.join(", ")) : ""}`;
+  } catch (e) {
+    v.className = "valid bad";
+    v.innerHTML = `${ic("warn", {s: 18, sw: 2.4})}${esc(e.message)}`;
+  }
+}
+async function saveAndRerun() {
+  let data;
+  try { data = JSON.parse($("#editorText").value); } catch (e) { $("#editErr").textContent = "Invalid JSON: " + e.message; return; }
+  ui.saving = true; rendered["ch-steps"] = null; render();
+  try {
+    const put = await fetch(`/reports/${encodeURIComponent(currentId)}/steps`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+    if (!put.ok) { $("#editErr").textContent = await errText(put); return; }
+    if (await rerun()) { editorOpen = false; }
+  } catch (e) { $("#editErr").textContent = "Could not reach the server: " + e.message; }
+  finally { ui.saving = false; rendered["ch-steps"] = null; if (job) render(); }
+}
+async function rerun() {
+  const r = await fetch(`/reports/${encodeURIComponent(currentId)}/rerun`, {method: "POST"});
+  if (!r.ok) { flash(await errText(r)); return false; }
+  for (const k in rendered) delete rendered[k];
+  ui.logOpen = false; ui.expanded.clear(); lastActive = null;
+  poll(); loadHistory();
+  return true;
+}
+async function errText(r) { try { const j = await r.json(); return typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch { return r.statusText; } }
+
+// ---------------------------------------------------------------- [6] fix -> GitHub PR -> verified by H; live re-check
+const FIX_BUSY = ["writing", "pushing", "verifying"];
+function sideBusy(j) { return j && ((j.fix && FIX_BUSY.includes(j.fix.status)) || (j.recheck && j.recheck.status === "running")); }
+function aLink(url, label) { return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label || url)}</a>` : ""; }
+function renderFix() {
+  const card = $("#fixCard");
+  const show = job && verdictOf(job) === "reproduced" && !isRunning(job);
+  card.hidden = !show && !(job && job.fix);
+  if (card.hidden) return;
+  const f = job.fix, rc = job.recheck, busy = f && FIX_BUSY.includes(f.status);
+  const PILL = {writing: ["run", "Holo is writing"], pushing: ["run", "Opening PR"], verifying: ["run", "H agent verifying"],
+    verified: ["ok", "Verified by H"], not_verified: ["err", "Not verified"], failed: ["err", "Failed"], pushed: ["", "PR opened"]};
+  const [pc, pl] = f ? (PILL[f.status] || ["", f.status]) : ["", ""];
+  const pill = f ? `<span class="pill ${pc}">${pc === "run" ? SPIN() : ""}${esc(pl)}</span>` : "";
+  const btn = !f || ["failed", "not_verified"].includes(f.status)
+    ? `<button type="button" class="btn primary" data-act="fix"${busy ? " disabled" : ""}>${f ? "Try again: " : ""}Propose fix → GitHub PR</button>` : "";
+  const rcBusy = rc && rc.status === "running";
+  const rcBtn = f && f.pr_url ? `<button type="button" class="btn" data-act="recheck"${rcBusy ? " disabled" : ""}>${rcBusy ? SPIN() + "Re-checking…" : "Re-check on live shop"}</button>` : "";
+  setHtml("ch-fix", `<div class="ch-main"><h2 id="h-fix">Fix${f && f.model ? `<span class="t-suffix"> · written by H ${esc(f.model)}</span>` : ""}</h2>
+    <p class="ch-sub">${f ? esc(f.message || "") : "H Holo4 writes a patch, opens a GitHub PR, and an H agent replays the bug on the patched shop."}</p></div>
+    <div class="ch-end">${btn}${pill}</div>`);
+  let b = "";
+  if (f) {
+    if (f.pr_url) b += `<p class="fx-line"><b>Pull request:</b> ${aLink(f.pr_url)} ${rcBtn}</p>`;
+    if (f.explanation) b += `<p class="fx-line"><b>Holo's explanation:</b> ${esc(f.explanation)}</p>`;
+    if (f.diff) b += `<details><summary>Diff (${esc(f.branch || "")})</summary><pre class="diff">${esc(f.diff)}</pre></details>`;
+    const v = f.verify;
+    if (v && v.ok) b += `<div class="fx-ok">✅ Fix verified by H agent: not reproduced on the patched shop${v.duration_s ? ` (${Math.round(v.duration_s)} s)` : ""} · ${aLink(v.agent_view_url, "agent view")}</div>`;
+    else if (v) b += `<div class="fx-bad">❌ Not verified: ${esc(v.error || ("agent verdict: " + v.verdict))}${(v.server_5xx || []).length ? ` · 5xx: ${esc(v.server_5xx.map(e => e.error).join("; "))}` : ""}${v.agent_view_url ? " · " + aLink(v.agent_view_url, "agent view") : ""}</div>`;
+    if (f.status === "failed" && f.error) b += `<div class="fx-bad">❌ ${esc(f.error)}</div>`;
+  }
+  if (rc && rc.status !== "running") {
+    const at = rc.live_sha ? ` @ <span class="mono">${esc(rc.live_sha)}</span>` : "";
+    b += rc.gone ? `<div class="fx-ok">✅ Bug gone: not reproduced on live shop${at} · ${aLink(rc.agent_view_url, "agent view")}</div>`
+      : `<div class="fx-bad">❌ ${rc.status === "error" ? esc(rc.error || "re-check failed") : rc.verdict === "reproduced" ? "Still reproduces on live shop" : "Re-check inconclusive (" + esc(rc.verdict || "") + ")"}${at}${rc.agent_view_url ? " · " + aLink(rc.agent_view_url, "agent view") : ""}</div>`;
+  }
+  setHtml("body-fix", b);
+}
+async function sideAction(act, btn) {
+  btn.disabled = true;
+  const r = await fetch(`/reports/${encodeURIComponent(currentId)}/${act}`, {method: "POST"});
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} flash(m); btn.disabled = false; return; }
+  clearTimeout(pollTimer); poll();
+}
+
+// ---------------------------------------------------------------- delegated actions
+document.addEventListener("click", e => {
+  const lb = e.target.closest("[data-lb]");
+  if (lb && job) { e.preventDefault(); openFromEl(lb); return; }
+  const a = e.target.closest("[data-act]");
+  if (!a) return;
+  const act = a.dataset.act;
+  if (act === "edit") openEditor();
+  else if (act === "cancel-edit") closeEditor();
+  else if (act === "save-rerun") saveAndRerun();
+  else if (act === "rerun") { if (!isRunning(job)) rerun(); }
+  else if (act === "toggle-log") { ui.logOpen = !ui.logOpen; rendered["body-replay"] = null; render(); }
+  else if (act === "toggle-card") { const k = a.dataset.key; ui.expanded.has(k) ? ui.expanded.delete(k) : ui.expanded.add(k); rendered[`ch-${k}`] = null; render(); }
+  else if (act === "copy-reply") copyReply(a);
+  else if (act === "play") togglePlay(a);
+  else if (act === "fix" || act === "recheck") sideAction(act, a);
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('.frame-link[data-lb]')) { e.preventDefault(); openFromEl(e.target); }
+});
+async function copyReply(btn) {
+  const text = job && job.ticket ? job.ticket.reply : "";
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
+  const old = btn.innerHTML; btn.innerHTML = `${ic("check", {s: 16, sw: 3})}Copied`;
+  setTimeout(() => { if (btn.isConnected) btn.innerHTML = old; }, 1600);
+}
+
+// ---------------------------------------------------------------- voice note player (survives polling: the reply card only re-renders when its html changes)
+function togglePlay(btn) {
+  const p = btn.closest("[data-player]"), au = $("audio", p);
+  if (au.paused) { $$("audio").forEach(x => { if (x !== au) x.pause(); }); au.play().catch(() => {}); } else au.pause();
+}
+function playerUpdate(au) {
+  const p = au.closest("[data-player]"); if (!p) return;
+  const d = au.duration || 0, c = au.currentTime || 0, bars = $$(".wave i", p);
+  bars.forEach((b, i) => b.classList.toggle("on", d > 0 && i / bars.length < c / d));
+  $("[data-ptime]", p).textContent = `${mmss(c)} / ${d ? mmss(d) : "0:00"}`;
+  $(".play", p).innerHTML = au.paused ? PLAY() : PAUSE;
+  $(".play", p).setAttribute("aria-label", au.paused ? "Play voice note" : "Pause voice note");
+}
+["timeupdate", "play", "pause", "ended", "loadedmetadata"].forEach(t => document.addEventListener(t, e => { if (e.target.matches && e.target.matches("audio[data-audio]")) playerUpdate(e.target); }, true));
+
+// ---------------------------------------------------------------- lightbox
+function openFromEl(el) {
+  const kind = el.dataset.lb, idx = +el.dataset.idx || 0;
+  lbOpener = el;
+  if (kind === "kf") lbItems = job.keyframes.map(k => ({src: art(k.path), title: `Frame ${k.i}`, sub: `· ${k.t.toFixed(1)}s`, used: usedBy(k.i)}));
+  else if (kind === "shots") lbItems = (job.replay ? job.replay.screenshots : []).map((u, i) => ({src: art(u), title: `Agent screenshot ${i + 1}`, sub: "", used: ""}));
+  else lbItems = [{src: el.dataset.src || el.getAttribute("src"), title: "Agent screenshot", sub: "", used: ""}];
+  $("#lbHint").textContent = kind === "kf" ? "Left and right arrow keys step through frames · Esc closes" : "Left and right arrow keys step through screenshots · Esc closes";
+  openLb(idx);
+}
+function openLb(i) {
+  if (!lbItems.length) return;
+  lbIdx = (i + lbItems.length) % lbItems.length;
+  const it = lbItems[lbIdx];
+  $("#lbImg").src = it.src; $("#lbImg").alt = it.title;
+  $("#lbTitle").innerHTML = `${esc(it.title)} ${it.sub ? `<span>${esc(it.sub)}</span>` : ""}`;
+  $("#lbUsed").textContent = it.used || "";
+  $("#lbCount").textContent = lbItems.length > 1 ? `${lbIdx + 1} / ${lbItems.length}` : "";
+  $("#lbPrev").hidden = $("#lbNext").hidden = lbItems.length < 2;
+  const wasHidden = $("#lb").hidden;
+  $("#lb").hidden = false;
+  if (wasHidden) $("#lbClose").focus();
+}
+function closeLb() { $("#lb").hidden = true; if (lbOpener && lbOpener.isConnected) lbOpener.focus(); }
+$("#lbClose").onclick = closeLb;
+$("#lb").onclick = e => { if (e.target.id === "lb") closeLb(); };
+$("#lbPrev").onclick = () => openLb(lbIdx - 1);
+$("#lbNext").onclick = () => openLb(lbIdx + 1);
+document.addEventListener("keydown", e => {
+  if ($("#lb").hidden) return;
+  if (e.key === "Escape") closeLb();
+  else if (e.key === "ArrowLeft") openLb(lbIdx - 1);
+  else if (e.key === "ArrowRight") openLb(lbIdx + 1);
+  else if (e.key === "Tab") {                                       // keep focus inside the dialog
+    const f = $$("#lb button").filter(b => !b.hidden);
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  }
+});
+
+// ---------------------------------------------------------------- idle list
+$("#idleList").innerHTML = CARDS.map(c => `
+  <li class="stage" data-state="pending" data-kind="${c.key}">
+    <div class="rail" aria-hidden="true"><span class="node">${c.n}</span><span class="line"></span></div>
+    <div class="card"><div class="ch" style="flex-wrap:nowrap;gap:16px"><span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:10px;background:var(--hair);display:flex;align-items:center;justify-content:center;color:var(--muted)">${ic(c.key, {s: 22, sw: 1.8})}</span>
+      <div class="ch-main" style="flex-basis:0"><h2>${esc(c.title)}</h2><p class="ch-sub">${esc(DESC[c.key])}</p></div><span class="plain">Waiting</span></div></div>
+  </li>`).join("");
+
+// ---------------------------------------------------------------- form
+let videoFile = null;
+const drop = $("#drop"), vin = $("#video");
+function setVideo(f) {
+  videoFile = f || null;
+  const pv = $("#preview");
+  if (pv.dataset.url) { URL.revokeObjectURL(pv.dataset.url); delete pv.dataset.url; }
+  if (videoFile) {
+    const u = URL.createObjectURL(videoFile); pv.dataset.url = u; pv.src = u;
+    $("#vname").textContent = `${videoFile.name} · ${(videoFile.size / 1e6).toFixed(1)} MB`;
+  } else { pv.removeAttribute("src"); pv.load(); vin.value = ""; }
+  drop.hidden = !!videoFile; $("#vfilled").hidden = !videoFile;
+}
+drop.addEventListener("click", () => vin.click());
+vin.addEventListener("click", e => e.stopPropagation());
+vin.addEventListener("change", () => setVideo(vin.files[0]));
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = [...e.dataTransfer.files].find(f => f.type.startsWith("video/") || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name)); if (f) setVideo(f); });
+$("#clearVideo").addEventListener("click", () => setVideo(null));
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+  const p = PRESETS[b.dataset.preset];
+  $("#complaint").value = p.complaint;
+  $("#stepsJson").value = JSON.stringify(p.steps, null, 2);
+}));
+
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#formError"); err.textContent = "";
+  const complaint = $("#complaint").value.trim();
+  const stepsRaw = $("#stepsJson").value.trim();
+  if (stepsRaw) { try { JSON.parse(stepsRaw); } catch (x) { err.textContent = "Steps JSON is invalid: " + x.message; $("#pasteBox").open = true; return; } }
+  if (!videoFile && !stepsRaw) { err.textContent = "Add a screen recording, or paste steps JSON."; return; }
+  if (!complaint && !stepsRaw) { err.textContent = "Add the customer's complaint."; return; }
+  const fd = new FormData();
+  fd.append("complaint", complaint);
+  fd.append("minimise", $("#minimise").checked ? "true" : "false");
+  if ($("#agent").value.trim()) fd.append("agent", $("#agent").value.trim());
+  if (stepsRaw) fd.append("steps_json", stepsRaw);
+  else fd.append("video", videoFile, videoFile.name);
+  const btn = $("#submit"); btn.disabled = true; $("#submitLbl").textContent = videoFile && !stepsRaw ? "Uploading…" : "Starting…";
+  try {
+    const r = await fetch("/reports", {method: "POST", body: fd});
+    if (!r.ok) { err.textContent = await errText(r); return; }
+    const {job_id} = await r.json();
+    location.hash = job_id;
+  } catch (x) { err.textContent = "Could not reach the server: " + x.message; }
+  finally { btn.disabled = false; $("#submitLbl").textContent = "Reproduce it"; }
+});
+
+document.addEventListener("toggle", e => {
+  if (e.target.open && e.target.querySelectorAll) e.target.querySelectorAll("pre.tb").forEach(p => { p.scrollTop = p.scrollHeight; });
+}, true);
+
+// ---------------------------------------------------------------- boot
+window.addEventListener("hashchange", route);
+loadConfig();
+route();
+loadHistory();
+setInterval(loadHistory, 5000);
+</script>
+<script>
+/* ---- hotline: "Call transcript" card (self-contained; reads the dashboard's global `job`) ---- */
+(() => {
+  const st = document.createElement("style");
+  st.textContent = `.callbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px 14px;border:2px solid var(--accent);border-radius:10px;background:var(--accent-tint);color:var(--accent-ink);font-size:18px;font-weight:750;text-decoration:none;text-align:center}
+.callbtn:hover{background:var(--accent-soft);color:var(--accent-ink)}
+.callbtn small{font-size:14px;font-weight:500;color:var(--ink-2)}
+.callcard{margin:0 0 20px 54px;padding:18px 22px}
+.callcard h2{margin:0 0 4px;font-size:18px;font-weight:750}
+.callcard .cc-sub{font-size:14px;color:var(--muted);margin-bottom:12px}
+.callcard ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.callcard li{max-width:86%;padding:8px 12px;border-radius:12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.callcard li.ava{background:var(--accent-soft);border:1px solid var(--accent-ring);align-self:flex-start}
+.callcard li.caller{background:var(--fill);border:1px solid var(--line);align-self:flex-end}
+.callcard li b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:700px){.callcard{margin-left:0}}`;
+  document.head.appendChild(st);
+  const cache = {};
+  const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  async function tick() {
+    const el = document.getElementById("jhCall");
+    const j = typeof job !== "undefined" ? job : null;
+    if (!el) return;
+    if (!j || !(j.meta && j.meta.transcript)) { el.hidden = true; el.dataset.id = ""; return; }
+    if (el.dataset.id === j.id) return;
+    if (!(j.id in cache)) {
+      cache[j.id] = null;
+      try { const r = await fetch(`/runs/${encodeURIComponent(j.id)}/${j.meta.transcript}`); cache[j.id] = r.ok ? await r.json() : false; }
+      catch { cache[j.id] = false; }
+    }
+    const t = cache[j.id];
+    if (!t) return;
+    const turns = (t.turns || []).map(x => `<li class="${x.role === "ava" ? "ava" : "caller"}"><b>${x.role === "ava" ? "Ava (ABP voice agent)" : "Customer"}</b>${e(x.text)}</li>`).join("");
+    el.innerHTML = `<h2>📞 Call transcript</h2><div class="cc-sub">${e(t.persona || "Ava")} · ${e(t.channel || "")} · ${(t.turns || []).filter(x => x.role !== "ava").length} customer turns · steps below were extracted from this call</div><ol>${turns}</ol>`;
+    el.dataset.id = j.id; el.hidden = false;
+  }
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

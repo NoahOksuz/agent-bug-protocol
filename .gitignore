@@ -1,0 +1,26 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+runs/
+!runs/.gitkeep
+*.mp4
+*.mov
+*.webm
+
+# demo customer recordings are ~1 MB each: keep them in git
+!demo/recordings/*.mp4
+
+# backup demo video: keep the edited cut (~11 MB) in git; raw takes (raw.webm ~111 MB, insert_*.webm) stay ignored via *.webm
+!demo/backup/abp-demo.mp4
+!demo/backup/abp-demo-v1.mp4
+
+# ABP fixer: local clone of the public demo-shop repo (NoahOksuz/shopco-demo)
+.shopco-demo/
+# live shop served on :8001 by scripts/shop-restart.sh (clone of NoahOksuz/shopco-demo main)
+.shopco-live/
+.pw-*/
+
+# dedicated Playwright Chrome profile for the Zendesk shots in the backup video (never the user profile)
+.pw-zendesk-profile/
+.release/
