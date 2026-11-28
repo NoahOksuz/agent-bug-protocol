@@ -86,3 +86,6 @@ Regenerate take 1 with `uv run python scripts/record_dashboard_demo.py all`. Tha
 1:48 **fix verified by H** · 2:04 **PR #3 on GitHub** · 2:22 diff · 2:33 **merged** · 2:44 `shop-restart.sh` ·
 2:52 re-check on live shop · 3:07 **✅ bug gone** · 3:16 Zendesk note · 3:29 outro.
 Take 1 with the real Zendesk clip is kept locally as `abp-demo-take1-zendesk.mp4`. After recording, `shop-reset-demo.sh` re-planted the bugs.
+
+## 15:39: `abp-demo.mp4` is now the 2-minute cut (1:59)
+It is take 2 sped up evenly by 1.8x for the 2-minute submission limit. The full-speed 3:36 cut is `abp-demo-full.mp4`.

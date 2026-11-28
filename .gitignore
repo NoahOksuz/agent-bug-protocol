@@ -24,3 +24,4 @@ runs/
 # dedicated Playwright Chrome profile for the Zendesk shots in the backup video (never the user profile)
 .pw-zendesk-profile/
 .release/
+!demo/backup/abp-demo-full.mp4
