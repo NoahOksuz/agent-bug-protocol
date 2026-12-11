@@ -10,9 +10,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from pipeline.keyframes import extract_keyframes  # noqa: E402
+from abp.pipeline.keyframes import extract_keyframes  # noqa: E402
 from scripts.make_test_video import make_test_video  # noqa: E402
 
 

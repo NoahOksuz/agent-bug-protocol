@@ -1,8 +1,8 @@
 """Baseline agent: action parsing, coordinate mapping, prompt fairness. No browser, no model."""
 import pytest
 
-from pipeline import baseline_agent as ba
-from pipeline.models import ReproSteps
+from abp.pipeline import baseline_agent as ba
+from abp.pipeline.models import ReproSteps
 
 
 # ---- parse_action -------------------------------------------------------------------------

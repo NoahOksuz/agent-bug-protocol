@@ -18,10 +18,9 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from pipeline import tickets  # noqa: E402
-from pipeline.models import (  # noqa: E402
+from abp.pipeline import tickets  # noqa: E402
+from abp.pipeline.models import (  # noqa: E402
     Keyframe, MinimiseOutcome, ReplayOutcome, ReproResult, ReproSteps, ServerError, Step, TicketOutcome,
 )
 
@@ -179,7 +178,7 @@ def test_error_matching():
 
 def test_log_only_500_counts_as_evidence():
     """A hidden webhook 500 (no error page, no Error ID on screen) still reproduces and reaches the ticket."""
-    from pipeline.replay import _annotate_with_logs, _promote_log_evidence
+    from abp.pipeline.replay import _annotate_with_logs, _promote_log_evidence
     hidden = ServerError(ts=1.0, method="POST", path="/webhooks/payment", status=500, error_id="0a1b2c3d",
                          error="ChargeAmountMismatch: captured amount differs from order total, "
                                "captured 44.99 vs order 39.99", run="r1")
@@ -239,7 +238,7 @@ def test_file_ticket_bug1_offline():
         # reply
         assert "reproduced" in out.reply and "engineering" in out.reply
         assert "job123" in out.reply  # reference = job id without Zendesk
-        assert "re-enter the coupon" in out.reply
+        assert "in the meantime" not in out.reply  # no made-up workarounds
         assert "engineering team is on it: checkout fails with an error after applying SAVE50" in out.reply
         saved = TicketOutcome.model_validate_json((job / "ticket.json").read_text())
         assert saved == out

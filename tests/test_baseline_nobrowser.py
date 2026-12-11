@@ -1,8 +1,8 @@
 """No-browser baseline: verdict parsing, scoring, prompt contents. No network, no model."""
 import pytest
 
-from pipeline import baseline_nobrowser as nb
-from pipeline.models import ReproSteps
+from abp.pipeline import baseline_nobrowser as nb
+from abp.pipeline.models import ReproSteps
 
 STEPS = ReproSteps.model_validate({
     "summary": "s", "steps": [{"n": 1, "action": "navigate", "target": "Shop home page", "value": "/"},
@@ -63,7 +63,7 @@ def test_text_prompt_has_steps_but_no_gold_outcome():
 def test_video_needs_composites_and_has_no_steps():
     with pytest.raises(ValueError):
         nb.build_messages("video", "c", STEPS, "http://shop")
-    from pipeline.models import Keyframe
+    from abp.pipeline.models import Keyframe
     kf = [Keyframe(i=1, t=0.0, path="k.png")]
     msgs = nb.build_messages("video", "c", STEPS, "http://shop", composites=[(kf, "data:image/png;base64,AA")])
     parts = msgs[1]["content"]

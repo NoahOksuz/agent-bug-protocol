@@ -1,7 +1,21 @@
 [project]
-name = "repro-agent"
+name = "agent-bug-protocol"
 version = "0.1.0"
+description = "Turn a customer's \"it's broken\" into a verified bug report: a computer-use agent replays it in a clean browser."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "NoahOksuz" }]
 requires-python = ">=3.12"
+keywords = ["bug-reproduction", "computer-use", "agents", "qa", "customer-support"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Bug Tracking",
+]
 dependencies = [
     "fastapi>=0.165.0",
     "hai-agents>=1.7.1",
@@ -15,7 +29,29 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/NoahOksuz/agent-bug-protocol"
+Issues = "https://github.com/NoahOksuz/agent-bug-protocol/issues"
+
+[project.scripts]
+abp = "abp.cli:main"
+
 [dependency-groups]
 dev = [
     "playwright>=1.65.2",
+    "pytest>=8",
 ]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/abp"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "scripts", "bench/scenarios.json", "demo/recordings", ".env.example"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

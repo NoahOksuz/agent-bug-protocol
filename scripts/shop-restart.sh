@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Restart ShopCo from GitHub main: pull NoahOksuz/shopco-demo, restart the shop, show what's live.
-#   scripts/shop-restart.sh            (PORT=8011 scripts/shop-restart.sh to try it on another port)
+# Auto-fix demo: restart ShopCo from main of your fork, to show a merged fix PR live.
+#   FIX_REPO=you/shopco-demo scripts/shop-restart.sh      (PORT=8011 to use another port)
 set -euo pipefail
+: "${FIX_REPO:?set FIX_REPO to your fork of NoahOksuz/shopco-demo}"
 cd "$(dirname "$0")/.."
 PORT="${PORT:-8001}"
 LIVE=.shopco-live
 
-[ -d "$LIVE/.git" ] || git clone -q https://github.com/NoahOksuz/shopco-demo.git "$LIVE"
+[ -d "$LIVE/.git" ] || git clone -q "https://github.com/$FIX_REPO.git" "$LIVE"
 grep -qx shop.log "$LIVE/.git/info/exclude" 2>/dev/null || echo shop.log >> "$LIVE/.git/info/exclude"
 git -C "$LIVE" pull -q --ff-only
 

@@ -16,6 +16,8 @@ Requirements: Qt 6 (Widgets, DBus, Network), KPipeWire, and the `ffmpeg` CLI wit
 
 ## Run
 
+Reports go to a running ABP server (`uv run abp serve`, `http://localhost:8000` by default).
+
 ```sh
 ./build/abp-recorder                 # tray app
 ABP_SERVER=http://host:8000 ./build/abp-recorder   # other server (also QSettings key "server")
@@ -25,12 +27,14 @@ The tray icon is a hollow grey ring when idle, a red dot while recording, and a 
 
 - **Report bug…**. Left-clicking the icon or pressing **Meta+Shift+B** does the same.
 - **Start / Pause / Resume recording**
+- **Stop recording (discard buffer)**
+- **Choose screen or window…**. Forgets the saved choice and asks the portal again.
 - **Clear buffer**
 - **Retention: 120s**
 - **Open dashboard**
 - **Quit**
 
-**First run:** choose *Start recording*. KDE shows its screen-sharing dialog once. Pick the screen and tick **"Allow restoring on future sessions"**. The app stores the portal's `restore_token` in `~/.config/abp/abp-recorder.conf`. On later launches it starts recording right away with no dialog. To revoke that permission, delete the key or use System Settings → Privacy (Screen sharing).
+**First run:** choose *Start recording*. KDE shows its screen-sharing dialog once. Pick the screen or window and tick **"Allow restoring on future sessions"**. The app stores the portal's `restore_token` in `~/.config/abp/abp-recorder.conf`. On later launches it starts recording right away with no dialog. To revoke that permission, delete the key or use System Settings → Privacy (Screen sharing).
 
 Optional: if you copy `abp-recorder.desktop` to `~/.local/share/applications/`, the portal can register the app ID `abp-recorder`. KDE's dialog then shows "ABP Recorder" instead of the terminal that launched it. Adjust `Exec=` to your build path first. Without the file, everything still works.
 
@@ -49,7 +53,7 @@ Optional: if you copy `abp-recorder.desktop` to `~/.local/share/applications/`, 
 
 ## How it works
 
-- **Capture:** the app uses the `org.freedesktop.portal.ScreenCast` portal over QDBus. The calls are `CreateSession`, `SelectSources` (monitor, embedded cursor, `persist_mode=2`, `restore_token`), `Start` and `OpenPipeWireRemote`. The resulting PipeWire node is read with KPipeWire's `PipeWireSourceStream`. DMA-BUF is disabled, so frames arrive in SHM/memfd buffers, and `PipeWireFrameData::toImage()` handles BGRx/RGBx. The capture covers the full screen; there is no per-window crop.
+- **Capture:** the app uses the `org.freedesktop.portal.ScreenCast` portal over QDBus. The calls are `CreateSession`, `SelectSources` (monitor or window, embedded cursor, `persist_mode=2`, `restore_token`), `Start` and `OpenPipeWireRemote`. The resulting PipeWire node is read with KPipeWire's `PipeWireSourceStream`. DMA-BUF is disabled, so frames arrive in SHM/memfd buffers, and `PipeWireFrameData::toImage()` handles BGRx/RGBx. The capture covers what you pick in the portal dialog: a whole screen or a single window.
 - **Buffer:** a timer samples the latest frame at 3 fps. Frames are downscaled to at most 1280 px wide and JPEG-encoded at q70 into a `std::deque` ring buffer that drops anything older than 120 s. When the screen doesn't change, KWin sends no frames, and the app repeats the previous JPEG instead. Repeated frames share their bytes through Qt implicit sharing.
 - **Send:** the JPEGs are piped into `ffmpeg -f image2pipe -framerate 3 -i - … libx264 yuv420p` (even dimensions, `+faststart`). ffmpeg writes into a **memfd**, which it reaches through `/proc/<pid>/fd/<n>`. That is an anonymous in-memory file and never appears on a filesystem. The app then sends a multipart `POST /reports` with `video=abp-recording.mp4` and `complaint`. When it gets `{"job_id"}` back, it opens `<server>/#<job_id>` and shows a notification.
 

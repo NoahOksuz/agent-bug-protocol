@@ -19,14 +19,13 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from pipeline.models import (  # noqa: E402
+from abp.pipeline.models import (  # noqa: E402
     Keyframe, MinimiseOutcome, ReplayOutcome, ReproResult, ReproSteps, ServerError, Step, TicketOutcome,
 )
-import server  # noqa: E402
+from abp import server  # noqa: E402
 
 # 1x1 transparent PNG
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
@@ -107,9 +106,9 @@ class Fakes:
         mods = {}
         for name, attr in (("keyframes", "extract_keyframes"), ("steps", "extract_steps"),
                            ("replay", "replay"), ("minimise", "minimise"), ("tickets", "file_ticket")):
-            m = types.ModuleType(f"pipeline.{name}")
+            m = types.ModuleType(f"abp.pipeline.{name}")
             setattr(m, attr, getattr(self, attr))
-            mods[f"pipeline.{name}"] = m
+            mods[f"abp.pipeline.{name}"] = m
         return mods
 
 
@@ -262,11 +261,11 @@ class ServerTest(unittest.TestCase):
         self.wait_terminal(jid)
 
     def test_broken_stage_module_errors_cleanly(self):
-        with mock.patch.dict(sys.modules, {"pipeline.replay": None}):  # import -> ImportError
+        with mock.patch.dict(sys.modules, {"abp.pipeline.replay": None}):  # import -> ImportError
             r = self.client.post("/reports", data={"complaint": "c", "steps_json": STEPS.model_dump_json()})
             d = self.wait_terminal(r.json()["job_id"])
         self.assertEqual(d["stage"], "error")
-        self.assertIn("pipeline.replay", d["error"])
+        self.assertIn("abp.pipeline.replay", d["error"])
         self.assertEqual(d["meta"]["failed_stage"], "replay")
         err = [e for e in d["events"] if e["kind"] == "error"][-1]
         self.assertIn("Traceback", err["traceback"])
@@ -274,7 +273,7 @@ class ServerTest(unittest.TestCase):
     def test_minimise_failure_is_not_fatal(self):
         def boom(*a, **k):
             raise RuntimeError("minimiser exploded")
-        with mock.patch.dict(sys.modules, {"pipeline.minimise": types.SimpleNamespace(minimise=boom)}):
+        with mock.patch.dict(sys.modules, {"abp.pipeline.minimise": types.SimpleNamespace(minimise=boom)}):
             r = self.client.post("/reports", data={"complaint": "c", "steps_json": STEPS.model_dump_json()})
             d = self.wait_terminal(r.json()["job_id"])
         self.assertEqual(d["stage"], "done")
@@ -285,7 +284,7 @@ class ServerTest(unittest.TestCase):
     def test_rerun_after_vision_failure_with_hand_written_steps(self):
         def broken_steps(*a, **k):
             raise RuntimeError("VLM_API_KEY not set")
-        with mock.patch.dict(sys.modules, {"pipeline.steps": types.SimpleNamespace(extract_steps=broken_steps)}):
+        with mock.patch.dict(sys.modules, {"abp.pipeline.steps": types.SimpleNamespace(extract_steps=broken_steps)}):
             jid = self.post_video()
             d = self.wait_terminal(jid)
         self.assertEqual((d["stage"], d["meta"]["failed_stage"]), ("error", "steps"))

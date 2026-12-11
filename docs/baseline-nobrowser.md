@@ -2,17 +2,17 @@
 
 What does the bare base model decide when it never touches the site? It gets only what a support agent would get from the customer, and has to decide on its own. It is compared with our pipeline, where an H computer-use agent replays the bug live.
 
-Run `bench/results/20261128-145215-nobrowser/` (prompts and raw replies for every call are in `runs/`, the keyframe composites the model saw are in `keyframes/`). Model: **Qwen3.8-27B** (vision-capable), llama.cpp on the user's GPU, thinking off, **temperature 0.7 for all conditions** so the repeats can differ. Up to 4 calls ran in parallel. There were 3 repeats per scenario and condition, 51 calls in all.
+Run `bench/results/20261128-145215-nobrowser/` (prompts and raw replies for every call are in `runs/`, the keyframe composites the model saw are in `keyframes/`; `bench/results/` is gitignored, so these are not in the repo). Model: **Qwen3.8-27B** (vision-capable), llama.cpp on a local GPU, thinking off, **temperature 0.7 for all conditions** so the repeats can differ. Up to 4 calls ran in parallel. There were 3 repeats per scenario and condition, 51 calls in all.
 
-Code: `pipeline/baseline_nobrowser.py`, `scripts/bench_nobrowser.py`, `tests/test_baseline_nobrowser.py`.
+Code: `src/abp/pipeline/baseline_nobrowser.py`, `scripts/bench_nobrowser.py`, `tests/test_baseline_nobrowser.py`.
 
 ## Conditions
 
 These use the same 3-way verdict as the pipeline: reproduced / not_a_bug / not_reproduced.
 
 1. **`text`:** the customer complaint plus the gold steps (the same `_describe_step` wording the pipeline uses), in a plain prompt. Ask: is this a real bug, documented behaviour (not a bug), or can't tell. Ask for JSON: `{"verdict": ..., "reasoning": ..., "error_id": <if it can state one, else null>}`.
-2. **`video`:** the complaint plus the customer's own recording as keyframes. Use the existing keyframe extraction (`pipeline/keyframes.py`) on `demo/recordings/<scenario>.mp4`, which exists for the 4 benched scenarios. Combine the frames into ≤ 5 composites the way `pipeline/steps.py` `_composites()` does, then ask the same question.
-3. **Optional, if time:** `text+help`. Same as `text` plus the shop's public Help page text (fetch `http://localhost:8001/help` once, strip the HTML). This is the most generous no-browser condition: it gets the documentation the pipeline's agent can browse to. Read-only GET only; never call `/reset`.
+2. **`video`:** the complaint plus the customer's own recording as keyframes. Use the existing keyframe extraction (`src/abp/pipeline/keyframes.py`) on `demo/recordings/<scenario>.mp4`, which exists for the 4 benched scenarios. Combine the frames into ≤ 5 composites the way `src/abp/pipeline/steps.py` `_composites()` does, then ask the same question.
+3. **`help`** (text + Help page). Same as `text` plus the shop's public Help page text (fetch `http://localhost:8001/help` once, strip the HTML). This is the most generous no-browser condition: it gets the documentation the pipeline's agent can browse to. A read-only GET; `/reset` is never called.
 
 All three were run. The model answers `real_bug` / `not_a_bug` / `cant_tell`, which map to reproduced / not_a_bug / not_reproduced. Neither the `text` nor the `help` prompt contains the gold "expected" or "actual" outcome, so neither leaks the answer. The `video` prompt has no steps, only the complaint and 15 keyframes in 5 composites.
 

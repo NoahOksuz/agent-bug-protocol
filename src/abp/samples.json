@@ -1,0 +1,134 @@
+[
+ {
+  "id": "delivery_threshold",
+  "complaint": "Your site literally says I've unlocked free delivery and then charges me £4.99 anyway. My basket is £53. And when I try to pay it just says 'Something went wrong'. Tried three times. Sort it out.",
+  "minimise": true,
+  "steps": {
+   "summary": "Choosing Standard delivery under £50 and then crossing £50 keeps the £4.99 fee and checkout fails",
+   "start_path": "/",
+   "steps": [
+    {
+     "n": 1,
+     "action": "navigate",
+     "target": "Shop home page",
+     "value": "/"
+    },
+    {
+     "n": 2,
+     "action": "scroll",
+     "target": "Product list"
+    },
+    {
+     "n": 3,
+     "action": "click",
+     "target": "Add Smart Kettle to cart"
+    },
+    {
+     "n": 4,
+     "action": "click",
+     "target": "Delivery information"
+    },
+    {
+     "n": 5,
+     "action": "click",
+     "target": "Choose Express delivery (£9.99)"
+    },
+    {
+     "n": 6,
+     "action": "click",
+     "target": "Choose Standard delivery (£4.99)"
+    },
+    {
+     "n": 7,
+     "action": "type",
+     "target": "Coupon code",
+     "value": "FREEDELIVERY"
+    },
+    {
+     "n": 8,
+     "action": "click",
+     "target": "Apply coupon"
+    },
+    {
+     "n": 9,
+     "action": "click",
+     "target": "Add Ceramic Mug to cart"
+    },
+    {
+     "n": 10,
+     "action": "type",
+     "target": "Ceramic Mug Quantity",
+     "value": "0"
+    },
+    {
+     "n": 11,
+     "action": "click",
+     "target": "Update Ceramic Mug quantity"
+    },
+    {
+     "n": 12,
+     "action": "click",
+     "target": "Add Coffee Beans 1kg to cart"
+    },
+    {
+     "n": 13,
+     "action": "click",
+     "target": "Checkout"
+    }
+   ],
+   "expected": "Delivery becomes free once eligible spend passes £50 and checkout succeeds",
+   "actual": "Cart says free delivery is unlocked but still charges £4.99; checkout shows 'Something went wrong'",
+   "error_text": "Internal server error. Error ID"
+  }
+ },
+ {
+  "id": "delivery_threshold_twin",
+  "complaint": "Your site says free delivery over £50. My basket was £53 and you still charged me £4.99 delivery. Rip-off.",
+  "minimise": false,
+  "steps": {
+   "summary": "£53 basket including a sale toaster is still charged £4.99 standard delivery",
+   "start_path": "/",
+   "steps": [
+    {
+     "n": 1,
+     "action": "navigate",
+     "target": "Shop home page",
+     "value": "/"
+    },
+    {
+     "n": 2,
+     "action": "click",
+     "target": "Add Smart Kettle to cart"
+    },
+    {
+     "n": 3,
+     "action": "click",
+     "target": "Choose Standard delivery (£4.99)"
+    },
+    {
+     "n": 4,
+     "action": "click",
+     "target": "Shop link"
+    },
+    {
+     "n": 5,
+     "action": "click",
+     "target": "Add Retro Toaster to cart"
+    },
+    {
+     "n": 6,
+     "action": "click",
+     "target": "Checkout"
+    },
+    {
+     "n": 7,
+     "action": "click",
+     "target": "Place order"
+    }
+   ],
+   "expected": "Free standard delivery on a £53 basket",
+   "actual": "Charged £4.99 delivery, total £57.99",
+   "error_text": null
+  }
+ }
+]

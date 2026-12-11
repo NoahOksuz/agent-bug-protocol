@@ -16,10 +16,9 @@ import numpy as np
 import openai
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from pipeline.models import Keyframe, ReproSteps  # noqa: E402
-from pipeline.steps import extract_json, extract_steps  # noqa: E402
+from abp.pipeline.models import Keyframe, ReproSteps  # noqa: E402
+from abp.pipeline.steps import extract_json, extract_steps  # noqa: E402
 
 GOOD = {
     "summary": "Mistyped coupon rejected",

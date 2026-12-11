@@ -11,9 +11,9 @@ One "customer" recording per demo scenario. Each one follows the §6 recording s
 
 ## How they were made
 
-Regenerate with `uv run python scripts/record_demos.py [scenario ...]` (use `--list` to see the ids).
+With the shop running (`uv run abp shop`), regenerate with `uv run python scripts/record_demos.py [scenario ...]` (use `--list` to see the ids).
 
-- **Browser:** Playwright for Python (dev dependency) with `record_video`, driving the system `/usr/bin/google-chrome-stable` (Chrome 153) headless. Nothing was downloaded.
+- **Browser:** Playwright for Python (dev dependency) with `record_video`, driving an installed Chromium-family browser headless (`--browser`, `$ABP_CHROME`, or the first one found on PATH). The committed recordings used `/usr/bin/google-chrome-stable` (Chrome 153).
   - Playwright's video encoder needs its own ffmpeg build. The script points a private `PLAYWRIGHT_BROWSERS_PATH` shim at the system `ffmpeg` instead of running `playwright install ffmpeg`.
 - **Setup per recording:**
   - a fresh browser context, so each recording has its own `sid` cart cookie;
@@ -37,11 +37,11 @@ Regenerate with `uv run python scripts/record_demos.py [scenario ...]` (use `--l
 For each scenario:
 
 ```
-uv run python -m pipeline.keyframes demo/recordings/<s>.mp4 <out> 15
-uv run python -m pipeline.steps <out> "<complaint>"
+uv run python -m abp.pipeline.keyframes demo/recordings/<s>.mp4 <out> 15
+uv run python -m abp.pipeline.steps <out> "<complaint>"
 ```
 
-I ran keyframes once and the VLM step extraction 3 times on the same keyframes. Step 1 (`navigate /`) counts as matched when `start_path == "/"`, since `pipeline.steps` encodes it there. A step matches when its action, target and value all match.
+Keyframes were run once and the VLM step extraction 3 times on the same keyframes. Step 1 (`navigate /`) counts as matched when `start_path == "/"`, since `abp.pipeline.steps` encodes it there. A step matches when its action, target and value all match.
 
 | scenario | keyframes | steps matched / gold | essential steps (3 runs) | misses / extras |
 |---|---|---|---|---|

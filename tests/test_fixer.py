@@ -15,13 +15,12 @@ from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from pipeline import fixer  # noqa: E402
-from pipeline.models import Job, ReplayOutcome, ReproResult, ReproSteps, Step, TicketOutcome  # noqa: E402
-import server  # noqa: E402
+from abp.pipeline import fixer  # noqa: E402
+from abp.pipeline.models import Job, ReplayOutcome, ReproResult, ReproSteps, Step, TicketOutcome  # noqa: E402
+from abp import server  # noqa: E402
 
 SRC = '''from fastapi import FastAPI
 

@@ -1,5 +1,7 @@
 # ABP-Bench results (20261128-123221)
 
+Design and scenario definitions: `docs/abp-bench.md`.
+
 Scenarios: delivery_threshold, delivery_threshold_twin, giftcard_locale, kettle_resurrect · repeats: 3 · concurrency: 3 · fallback agent: off · sessions: 37 · wall: 20.6 min
 
 ## Headline: hand-written gold steps (agent only)
@@ -9,7 +11,7 @@ Scenarios: delivery_threshold, delivery_threshold_twin, giftcard_locale, kettle_
 | `repro-qa` | 9/9 (100%) | 0/3 (0%) | 12/12 (100%) | 6/6 (100%) | 78s / 96s | 12 |
 | `h/web-surfer-flash` | 9/9 (100%) | 0/3 (0%) | 12/12 (100%) | 6/6 (100%) | 81s / 96s | 12 |
 
-## Slide
+## Summary
 
 ABP-Bench: 4 scenarios (3 planted bugs + 1 not-a-bug twin), 3 runs each, live cloud browser
 
@@ -58,7 +60,7 @@ ABP-Bench: 4 scenarios (3 planted bugs + 1 not-a-bug twin), 3 runs each, live cl
 | delivery_threshold | `repro-qa` | 13 → 5 | 62% | yes | 12 | 7.2 min |
 
 
-## Shortest repro with the raised H limit (12 parallel sessions, 20261128-135111)
+## Shortest repro with a raised H session limit (12 parallel sessions, 20261128-135111)
 
 ## Minimisation (leave-one-out)
 

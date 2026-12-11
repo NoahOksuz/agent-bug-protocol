@@ -1,5 +1,5 @@
 """ABP-Bench: run the scenario x agent x repeat matrix through pipeline.replay.replay() and
-write one slide-ready results table.
+write one results table.
 
     uv run python scripts/abp_bench.py --dry-run                      # matrix + session count, no runs
     uv run python scripts/abp_bench.py --mock                         # simulator against the real shop
@@ -36,13 +36,12 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from pipeline.config import settings  # noqa: E402  (loads .env; never print its values)
-from pipeline.models import ReproSteps  # noqa: E402
+from abp.pipeline.config import settings  # noqa: E402  (loads .env; never print its values)
+from abp.pipeline.models import ReproSteps  # noqa: E402
 
-MAX_CONCURRENCY = int(os.environ.get("H_MAX_CONCURRENCY", "3"))  # H account limit (raised for the event)
-# Baseline rows (agent "baseline:<model>", pipeline/baseline_agent.py) run local Chrome + the user's GPU,
+MAX_CONCURRENCY = int(os.environ.get("H_MAX_CONCURRENCY", "3"))  # your H account's concurrent-session limit
+# Baseline rows (agent "baseline:<model>", pipeline/baseline_agent.py) run local Chrome + your own model server,
 # so they get their own cap and their own pool; they never take an H session slot.
 BASELINE_CONCURRENCY = int(os.environ.get("BASELINE_CONCURRENCY") or 4)
 DEFAULT_AGENTS = "repro-qa,h/web-surfer-flash"
@@ -487,8 +486,8 @@ def main() -> int:
                 if cached and (ROOT / cached).exists():
                     vision_steps[sc["id"]] = ReproSteps.model_validate_json((ROOT / cached).read_text())
                 elif rec and (ROOT / rec).exists() and not (mock or args.dry_run):
-                    from pipeline.keyframes import extract_keyframes
-                    from pipeline.steps import extract_steps
+                    from abp.pipeline.keyframes import extract_keyframes
+                    from abp.pipeline.steps import extract_steps
                     jd = out / "extract" / sc["id"]
                     kfs = extract_keyframes(ROOT / rec, jd)
                     vision_steps[sc["id"]] = extract_steps(jd, kfs, sc["complaint"])
@@ -539,7 +538,7 @@ def main() -> int:
         return 0
 
     # ---- run matrix --------------------------------------------------------------------------
-    from pipeline.replay import replay  # after REPLAY_MOCK is set
+    from abp.pipeline.replay import replay  # after REPLAY_MOCK is set
 
     out.mkdir(parents=True, exist_ok=True)
     (out / "runs").mkdir(exist_ok=True)
@@ -563,7 +562,7 @@ def main() -> int:
         t0 = time.time()
         try:
             if is_baseline(c["agent"]):
-                from pipeline import baseline_agent
+                from abp.pipeline import baseline_agent
                 o = baseline_agent.run(c["_steps"], c["_sc"]["complaint"], job_dir=out / "runs" / cid,
                                        shop_url=args.shop, run_tag=c["run_tag"], model=c["agent"].split(":", 1)[1])
             else:
@@ -597,7 +596,7 @@ def main() -> int:
     # ---- minimise phase (after the matrix drained: never more than `workers` sessions) --------
     mins: list[dict] = []
     if min_sc:
-        from pipeline.minimise import minimise
+        from abp.pipeline.minimise import minimise
         prev_agent = os.environ.get("H_AGENT")
         os.environ["H_AGENT"] = min_agent  # minimise() replays with settings.H_AGENT
         try:

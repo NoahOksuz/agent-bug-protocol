@@ -1,37 +1,39 @@
-# ABP-Bench: plan
+# ABP-Bench: design
 
-**Purpose:** one honest results table for the pitch. It answers three questions: does the H agent reproduce real bugs from a customer's report, does it avoid calling documented behaviour a bug, and how fast is it.
+**Purpose:** one honest results table. It answers three questions: does the H agent reproduce real bugs from a customer's report, does it avoid calling documented behaviour a bug, and how fast is it.
 
 **Budget:** 37 H sessions, about 20 minutes of wall time, never more than 3 sessions at once.
 
 - **Runner:** `scripts/abp_bench.py`
 - **Scenarios:** `bench/scenarios.json`
 - **Output:** `bench/results/<timestamp>/` (gitignored)
+- **Measured results:** `docs/abp-bench-results.md`
 
 ---
 
 ## 1. Scenarios
 
-The scenarios come from the recommended demo set in `docs/demo-bugs.md`. Each bug is chosen so that support "can't reproduce" it. The twin sends the same complaint about the same £53 basket but expects the opposite verdict.
+The scenarios come from the built demo set in `docs/demo-bugs.md`. Each bug is chosen so that support "can't reproduce" it. The twin sends the same complaint about the same £53 basket but expects the opposite verdict.
 
 | id | Kind | Status | Gold steps → expected minimal | Evidence the oracle uses |
 |---|---|---|---|---|
-| `delivery_threshold` | bug | **pending** | 13 → 5 (kept 1, 3, 6, 12, 13) | 500 at `/checkout`, `OrderTotalMismatch: basket total does not match repriced order` |
-| `delivery_threshold_twin` | not_a_bug | **pending** | 7 | `/help`: sale items don't count toward £50. Checkout succeeds. |
-| `giftcard_locale` | bug | **pending** | 13 → 6 (kept 1, 2, 6, 8, 10, 13) | 500 at `/checkout`, `GiftCardIssueError: gift card amount outside allowed range` |
-| `kettle_resurrect` | bug | **pending** | 12 → 5 (kept 1, 7, 9, 10, 12) | Symptom only: the kettle is back on "Review your order". No 500. |
+| `delivery_threshold` | bug | ready | 13 → 5 (kept 1, 3, 6, 12, 13) | 500 at `/checkout`, `OrderTotalMismatch: basket total does not match repriced order` |
+| `delivery_threshold_twin` | not_a_bug | ready | 7 | `/help`: sale items don't count toward £50. Checkout succeeds. |
+| `giftcard_locale` | bug | ready | 13 → 6 (kept 1, 2, 6, 8, 10, 13) | 500 at `/checkout`, `GiftCardIssueError: gift card amount outside allowed range` |
+| `kettle_resurrect` | bug | ready | 12 → 5 (kept 1, 7, 9, 10, 12) | Symptom only: the kettle is back on "Review your order". No 500. |
 | `bug1` | bug | ready (legacy) | 12 | 500 at `/checkout`, `ValueError: payment amount must be positive` |
 | `bug2` | bug | ready (legacy) | 3 | 500 at `/cart/delivery`, `ValueError: month must be in` |
 | `notabug` | not_a_bug | ready (legacy) | 3 | `/help` lists SAVE50, but the customer typed SAVE5O |
 
 **Status:**
-- `pending` means the bug is designed but not yet in `shop/app.py`. The runner skips pending scenarios unless you pass `--include-pending`. Flip a scenario to `"ready"` once the shop implements it and a single rehearsal replay passes.
-- The legacy three stay runnable for `--mock` and regression checks. They are not on the slide unless the shop still serves them on the day.
+- All scenarios in the table are `ready`. The runner skips scenarios marked `pending` (designed but not yet in `src/abp/shop/app.py`) unless you pass `--include-pending`. Flip a scenario to `"ready"` once the shop implements it and a single replay passes.
+- The legacy three stay runnable for `--mock` and regression checks. They are not part of the headline results.
+- `bench/scenarios.json` also holds `charge_mismatch` and `search_wrong_item` (both `ready`), which this design does not cover. The default `--scenarios all` includes them, so name the scenarios as in §5.
 
 **What is in a scenario:**
 - `gold_steps` is the full, noisy customer recording written as a `ReproSteps`. It is what a perfect vision model would extract.
 - `essential_steps` and `expected.minimal_steps` give the original step numbers that the minimiser should keep.
-- `error_signature` uses the same normalisation as `pipeline.minimise._sig`: the path plus the exception text up to the first comma or digit.
+- `error_signature` uses the same normalisation as `abp.pipeline.minimise._sig`: the path plus the exception text up to the first comma or digit.
 
 ## 2. Input conditions
 
@@ -63,9 +65,8 @@ The scenarios come from the recommended demo set in `docs/demo-bugs.md`. Each bu
 - `--dry-run` prints the figure for any configuration.
 
 **Concurrency plan:**
-- The matrix uses a `ThreadPoolExecutor` capped at 3. The hard cap is in code: `--concurrency` can only lower it.
+- The matrix uses a `ThreadPoolExecutor` capped at `H_MAX_CONCURRENCY` (default 3). The hard cap is in code: `--concurrency` can only lower it.
 - The minimise phase starts only after the matrix has drained. It then uses `minimise(max_workers=3)`, which also caps itself at the account's free session slots.
-- **Don't run the bench during a live demo segment**, because the demo needs 2 of the 3 slots.
 
 **Ordering:** cells are interleaved (rep → scenario → agent). This way both agents see the same platform conditions, and a run stopped halfway still leaves balanced partial data.
 
@@ -93,20 +94,20 @@ The scenarios come from the recommended demo set in `docs/demo-bugs.md`. Each bu
 **Small-n honesty:**
 - Every cell reports k/n.
 - With 3 repeats × 3 bugs = 9 bug runs per agent, one run is 11 points.
-- The twin gives 3 false-positive trials per agent. "0/3 false positives" is a demo fact, not a rate. Say "0 of 3" on stage, never "0%".
+- The twin gives 3 false-positive trials per agent. "0/3 false positives" is a count, not a rate. Report "0 of 3", not "0%".
 
 ## 5. Commands
 
 ```bash
 # Plan only (no sessions):
-uv run python scripts/abp_bench.py --dry-run --include-pending \
+uv run python scripts/abp_bench.py --dry-run \
   --scenarios delivery_threshold,delivery_threshold_twin,giftcard_locale,kettle_resurrect \
   --minimise delivery_threshold
 
-# Harness check against the shop (simulator, 0 H sessions):
+# Harness check against the shop (simulator, 0 H sessions); first run `uv run abp shop` in another terminal:
 uv run python scripts/abp_bench.py --mock --shop http://localhost:8001 --minimise bug1
 
-# THE REAL RUN (37 sessions, ~20 min). Run it only once the four demo scenarios are status=ready:
+# The real run (37 sessions, ~20 min, costs H credits):
 uv run python scripts/abp_bench.py \
   --scenarios delivery_threshold,delivery_threshold_twin,giftcard_locale,kettle_resurrect \
   --agents repro-qa,h/web-surfer-flash --repeats 3 --minimise delivery_threshold
@@ -118,34 +119,14 @@ uv run python scripts/abp_bench.py --conditions vision --agents repro-qa --repea
 
 **Output files:**
 - `results.jsonl` has one row per replay: verdict, expected verdict, Error IDs reported and logged, signature hit, wall time, session id, run tag. It also has one row per minimise and one per extraction.
-- `summary.md` contains the slide table, the per-agent headline, a per-scenario breakdown, the minimise and extraction tables, and the definitions.
+- `summary.md` contains the per-agent headline, a compact table (headed `## Slide`), a per-scenario breakdown, the minimise and extraction tables, and the definitions.
 - `runs/<cell>/` holds each replay's `result.json` and screenshots, for agent-view links.
 
-## 6. What goes on the slide
-
-The runner writes this as the `## Slide` section of `summary.md`. Copy the numbers from there; the cells below are placeholders.
-
-> **ABP-Bench**: 4 scenarios (3 planted bugs + 1 not-a-bug twin), 3 runs each, live H cloud browser
->
-> | | `repro-qa` (Holo4-35B-A3B) | `h/web-surfer-flash` |
-> |---|---|---|
-> | Real bugs reproduced | k/9 | k/9 |
-> | Not-a-bug called a bug | k/3 | k/3 |
-> | Error ID matched to server log | k/k | k/k |
-> | Median (p90) time to verdict | NN s (NN s) | NN s (NN s) |
-> | Shortest repro, hero bug | 13 → N steps · 13 sessions · N min | |
->
-> *Footnote: planted bugs on our own demo shop, small n, run on <date/time>; raw runs in `bench/results/<ts>/`.*
-
-**Talk track:**
-- "Same sentence, opposite verdicts: k of 3 times it said 'bug' to the real one and 'documented policy' to the twin."
-- "Every bug verdict is checked against the server log by Error ID; it isn't just the agent's word."
-
-## 7. Threats to validity (say them before a judge does)
+## 6. Threats to validity
 
 - **We wrote the bugs.** All scenarios are planted in our own shop, and that shop is designed so the agent can reach every element. This is a capability demo, not a field study.
 - **Small n.** There are 9 bug runs and 3 not-a-bug runs per agent. Report counts.
 - **One kind of not-a-bug.** Each "documented behaviour" case is a Help-page policy. A wider false-positive set would need more twins, such as the optional twins in `docs/demo-bugs.md` (#2: UK site rejects "50,00"; #3: saved basket merges on sign-in).
 - **The symptom-only bug (`kettle_resurrect`) uses the agent's own judgement as the oracle.** There is no 500 to cross-check, so its Error-ID column is n/a by design.
-- **Mock is not an agent.** `REPLAY_MOCK=1` is a rule-based simulator that ignores `--agents`. It only proves the harness and the shop wiring. Its summary is stamped "MOCK, not for the slide", and the simulator doesn't know the new demo endpoints.
-- **The gold condition skips the vision step.** The end-to-end claim needs condition (ii). Without it, say "given the steps" on stage.
+- **Mock is not an agent.** `REPLAY_MOCK=1` is a rule-based simulator that ignores `--agents`. It only proves the harness and the shop wiring. Its summary is stamped "MOCK, not for the slide".
+- **The gold condition skips the vision step.** The end-to-end claim needs condition (ii). Without it, the results only hold given the steps.

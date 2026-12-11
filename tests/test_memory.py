@@ -14,10 +14,9 @@ from unittest import mock
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from pipeline import memory, tickets  # noqa: E402
-from pipeline.models import ReplayOutcome, ReproResult, ReproSteps, ServerError, Step  # noqa: E402
+from abp.pipeline import memory, tickets  # noqa: E402
+from abp.pipeline.models import ReplayOutcome, ReproResult, ReproSteps, ServerError, Step  # noqa: E402
 
 OFF = {k: "" for k in ("COGNEE_API_KEY", "COGNEE_BASE_URL", "COGNEE_DATASET", "BUG_MEMORY",
                        "ZENDESK_SUBDOMAIN", "ZENDESK_EMAIL", "ZENDESK_TOKEN", "ZENDESK_OAUTH_TOKEN",

@@ -15,12 +15,11 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from pipeline import hotline  # noqa: E402
+from abp.pipeline import hotline  # noqa: E402
 
 STEPS = {"summary": "Standard delivery then beans -> still charged, checkout 500", "start_path": "/",
          "steps": [{"n": 1, "action": "click", "target": "Add Smart Kettle to cart button"},
@@ -164,9 +163,9 @@ class EndpointTests(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {"ELEVENLABS_API_KEY": "", "VLM_API_KEY": "x", "VLM_MODEL": "m",
                                                 "ELEVENLABS_AGENT_ID": ""})
         self.env.start()
-        import server
+        from abp import server
         self.started = []
-        self.run = mock.patch("pipeline.runner.run_job", lambda *a: self.started.append(a))
+        self.run = mock.patch("abp.pipeline.runner.run_job", lambda *a: self.started.append(a))
         self.run.start()
         self.app = server.create_app(Path(self.tmp.name))
         self.c = TestClient(self.app)

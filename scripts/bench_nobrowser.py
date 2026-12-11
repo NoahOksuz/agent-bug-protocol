@@ -21,12 +21,11 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
-from pipeline import baseline_nobrowser as nb  # noqa: E402
-from pipeline.baseline_agent import config  # noqa: E402  (reads BASELINE_* from .env; never print it)
-from pipeline.models import ReproSteps  # noqa: E402
-from pipeline.replay import _shop  # noqa: E402
+from abp.pipeline import baseline_nobrowser as nb  # noqa: E402
+from abp.pipeline.baseline_agent import config  # noqa: E402  (reads BASELINE_* from .env; never print it)
+from abp.pipeline.models import ReproSteps  # noqa: E402
+from abp.pipeline.replay import _shop  # noqa: E402
 
 BENCHED = "delivery_threshold,delivery_threshold_twin,giftcard_locale,kettle_resurrect"
 LABEL = {"text": "Qwen3.8-27B text-only", "video": "Qwen3.8-27B + customer video",

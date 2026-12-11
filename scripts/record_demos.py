@@ -5,13 +5,13 @@
     uv run python scripts/record_demos.py --list
 
 Follows the per-scenario recording scripts in docs/demo-bugs.md §6 (including the noise steps), against
-the *local* shop (default http://localhost:8001, never calls /reset). Each recording gets a fresh headless
+the *local* shop (start it with `uv run abp shop`; default http://localhost:8001, never calls /reset). Each recording gets a fresh headless
 browser context (own `sid` cart cookie), a `?run=rec-<scenario>` tag + `run` cookie so every server log line
 is attributable, a 1280x720 viewport, and an injected fake cursor / click ripple / focus outline so the
 vision model can see what was clicked and typed. Output: demo/recordings/<scenario>.mp4 (h264).
 
 No browser download: uses an already-installed Chromium-family binary (--browser, $ABP_CHROME, or the first
-of google-chrome-stable / google-chrome / chromium / chromium-browser / helium found on PATH).
+of google-chrome-stable / google-chrome / chromium / chromium-browser / chrome / helium found on PATH).
 """
 from __future__ import annotations
 

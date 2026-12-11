@@ -1,5 +1,5 @@
 {
-  "_comment": "ABP-Bench scenarios. status: ready = implemented in the shop and runnable; pending = designed in docs/demo-bugs.md but not yet in shop/app.py (skipped unless --include-pending). gold_steps is a pipeline.models.ReproSteps. essential_steps / expected.minimal_steps are original step numbers the minimiser should keep. error_signature matches pipeline.minimise._sig: path + exception text up to the first comma or digit. recording: optional video path for the vision (steps-extraction) condition; vision_steps: optional path to cached extracted steps.json.",
+  "_comment": "ABP-Bench scenarios. status: ready = implemented in the shop and runnable; pending = designed in docs/demo-bugs.md but not yet in src/abp/shop/app.py (skipped unless --include-pending). gold_steps is an abp.pipeline.models.ReproSteps. essential_steps / expected.minimal_steps are original step numbers the minimiser should keep. error_signature matches abp.pipeline.minimise._sig: path + exception text up to the first comma or digit. recording: optional video path for the vision (steps-extraction) condition; vision_steps: optional path to cached extracted steps.json.",
   "scenarios": [
     {
       "id": "bug1",
@@ -677,7 +677,7 @@
         ]
       },
       "recording": null,
-      "source": "docs/more-bug-ideas.md #A"
+      "source": "docs/bug-scripts.md #3"
     },
     {
       "id": "search_wrong_item",
@@ -778,7 +778,7 @@
         ]
       },
       "recording": null,
-      "source": "docs/more-bug-ideas.md #B"
+      "source": "docs/bug-scripts.md #4"
     }
   ]
 }

@@ -2,26 +2,23 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# job output and the offline demo's data
 runs/
-!runs/.gitkeep
+.abp-demo/
+bench/results/
+
+# local clones used by the auto-fix demo
+.shopco-demo/
+.shopco-live/
+
+# videos are ignored except the committed samples
 *.mp4
 *.mov
 *.webm
-
-# demo customer recordings are ~1 MB each: keep them in git
 !demo/recordings/*.mp4
-
-# backup demo video: keep the edited cut (~11 MB) in git; raw takes (raw.webm ~111 MB, insert_*.webm) stay ignored via *.webm
-!demo/backup/abp-demo.mp4
-!demo/backup/abp-demo-v1.mp4
-
-# ABP fixer: local clone of the public demo-shop repo (NoahOksuz/shopco-demo)
-.shopco-demo/
-# live shop served on :8001 by scripts/shop-restart.sh (clone of NoahOksuz/shopco-demo main)
-.shopco-live/
-.pw-*/
-
-# dedicated Playwright Chrome profile for the Zendesk shots in the backup video (never the user profile)
-.pw-zendesk-profile/
-.release/
-!demo/backup/abp-demo-full.mp4
+!docs/assets/demo.mp4

@@ -29,3 +29,7 @@ if(KF6GlobalAccel_FOUND)
   target_compile_definitions(abp-recorder PRIVATE ABP_HAVE_GLOBALACCEL)
   message(STATUS "KF6GlobalAccel found: global shortcut enabled")
 endif()
+
+include(GNUInstallDirs)
+install(TARGETS abp-recorder RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES abp-recorder.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

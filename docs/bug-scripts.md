@@ -2,8 +2,10 @@
 
 For each bug: **clicks** to reproduce it by hand (the shortest path), the **complaint** to paste, upload with or say on the hotline, and **what ABP should show**.
 
-**Shop:** `http://localhost:8001`. The H agents reach it through the tunnel URL in `.env` (`SHOP_URL`).
-**Before each demo:** run `scripts/shop-reset-demo.sh`. It re-plants the bugs (needed after a fix PR was merged) and restarts the shop from GitHub main.
+**Shop:** `http://localhost:8001` (start it with `uv run abp shop`, and the dashboard with `uv run abp serve`). The H agents reach it through the tunnel URL in `.env` (`SHOP_URL`).
+
+**Integrations:** tickets, incidents, voice replies and known-issue matches depend on what you configured (see `.env.example`).
+
 **Never** call `/reset` while a replay is running.
 
 | # | Bug | Kind | Best intake | Evidence ABP shows |
@@ -35,16 +37,15 @@ For each bug: **clicks** to reproduce it by hand (the shortest path), the **comp
 
 **ABP should show:**
 - **Reproduced**, with `OrderTotalMismatch: basket total does not match repriced order` on `/checkout`, Error ID matched.
-- **Known issue** (Cognee), added to Zendesk #3.
+- On a repeat report: **Known issue** (known-bug memory), added to the existing Zendesk ticket.
 - Voice reply.
 - Shortest repro 13 → 5 (when the recording is used).
 
-**Stage finale:**
+**Optional fix loop** (experimental, needs `FIX_REPO`, see `.env.example`):
 1. **Propose fix → GitHub PR** (Holo4 writes it, H verifies it).
 2. Merge on GitHub.
-3. `scripts/shop-restart.sh`.
+3. `scripts/shop-restart.sh` (restarts the shop from `NoahOksuz/shopco-demo` main; that URL is hard-coded).
 4. **Re-check on live shop** → ✅ Bug gone.
-5. Afterwards: `scripts/shop-reset-demo.sh`.
 
 ## 2. Twin: same complaint, but it's documented behaviour (`delivery_threshold_twin`)
 **Clicks:**
@@ -73,7 +74,7 @@ For each bug: **clicks** to reproduce it by hand (the shortest path), the **comp
 
 The confirmation says "Total charged: £39.99". **Nothing on screen is wrong.**
 
-**Say (hotline, full script in `docs/hotline-script.md`):**
+**Say (hotline):**
 > I ordered a Smart Kettle. Your site said thirty-nine ninety-nine, but my banking app shows you took forty-four ninety-nine. I chose Express delivery, pressed Checkout, went back to cart, switched to Standard, pressed Checkout again and placed the order.
 
 **ABP should show:**

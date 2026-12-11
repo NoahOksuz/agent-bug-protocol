@@ -14,10 +14,9 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pipeline.config import RUNS_DIR, settings  # noqa: E402  (loads .env)
-from pipeline.models import ReproSteps, Step  # noqa: E402
+from abp.pipeline.config import RUNS_DIR, settings  # noqa: E402  (loads .env)
+from abp.pipeline.models import ReproSteps, Step  # noqa: E402
 
 SCENARIOS: dict[str, tuple[str, ReproSteps]] = {
     "bug1": (
@@ -238,7 +237,7 @@ def main() -> int:
     if args.mock:
         os.environ["REPLAY_MOCK"] = "1"
 
-    from pipeline.replay import replay  # after env is set
+    from abp.pipeline.replay import replay  # after env is set
 
     complaint, steps = SCENARIOS[args.scenario]
     job_dir = Path(args.job_dir) if args.job_dir else RUNS_DIR / f"try_{args.scenario}_{int(time.time())}"
@@ -263,7 +262,7 @@ def main() -> int:
           f"server_errors={len(outcome.server_errors)}")
 
     if args.minimise:
-        from pipeline.minimise import minimise
+        from abp.pipeline.minimise import minimise
         print("\n=== minimise ===", flush=True)
         m = minimise(steps, complaint, job_dir=job_dir,
                      on_progress=lambda p: print(f"  trial {p['done']}/{p['total']}: without step "
