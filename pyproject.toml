@@ -1,6 +1,6 @@
 [project]
 name = "agent-bug-protocol"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn a customer's \"it's broken\" into a verified bug report: a computer-use agent replays it in a clean browser."
 readme = "README.md"
 license = "Apache-2.0"

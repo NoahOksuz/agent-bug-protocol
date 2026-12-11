@@ -218,7 +218,7 @@ function showDone(j) {
   $("#inCall").hidden = true;
   const d = $("#doneBox"); d.hidden = false;
   d.innerHTML = `Report filed: ${esc(j.complaint)}<br><span class="hint">${(j.steps.steps || []).length} steps extracted · we're checking it now. We'll show you what we find…</span>`;
-  setTimeout(() => { location.href = `/report?job=${encodeURIComponent(j.job_id)}`; }, 2500);
+  setTimeout(() => { location.href = `/report?job=${encodeURIComponent(j.track)}`; }, 2500);
 }
 
 // ---- push to talk (hold, or tap to toggle) ----------------------------------------------

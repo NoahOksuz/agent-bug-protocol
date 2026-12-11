@@ -80,7 +80,7 @@ class JobStore:
             job = Job(id=jid, complaint=complaint, created_at=time.time())
             self._jobs[jid] = job
             self._events[jid] = []
-            self._meta[jid] = {"source": source, "opts": asdict(opts), "stage_times": {},
+            self._meta[jid] = {"track": f"{jid}.{secrets.token_urlsafe(24)}", "source": source, "opts": asdict(opts), "stage_times": {},
                                "minimise_progress": None, "failed_stage": None, "runs": 1}
             self._append(jid, "stage", "Report received", stage="queued")
             self._persist(jid)
@@ -112,6 +112,10 @@ class JobStore:
         return n
 
     # ---- reads -------------------------------------------------------------------------------
+    def track_token(self, job_id: str) -> str | None:
+        with self._lock:
+            return self._meta.get(job_id, {}).get("track")
+
     def exists(self, job_id: str) -> bool:
         return job_id in self._jobs
 

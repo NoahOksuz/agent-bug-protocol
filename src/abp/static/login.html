@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · Agent Bug Protocol</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235B3FD6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:20px;background:#F4F5F7;color:#0F1419;
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{width:100%;max-width:360px;background:#fff;border:1px solid #E3E6EB;border-radius:12px;padding:28px}
+h1{font-size:22px;margin-bottom:4px}
+p{color:#4A5361;margin-bottom:20px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;border:1px solid #C3C9D2;border-radius:8px;padding:11px 14px;font:inherit;margin-bottom:16px}
+input:focus{outline:none;border-color:#5B3FD6;box-shadow:0 0 0 3px #EEEBFC}
+button{width:100%;border:0;border-radius:8px;background:#5B3FD6;color:#fff;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+.error{color:#9B1C1C;background:#FDECEC;border-radius:8px;padding:10px 14px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Agent Bug Protocol</h1>
+  <p>Log in to open the dashboard.</p>
+  <div class="error" id="error" role="alert" hidden></div>
+  <form id="form" method="post" action="/login">
+    <label for="username">User name</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Log in</button>
+  </form>
+</main>
+<script>
+const messages = {wrong: "Wrong user name or password.", locked: "Too many attempts. Wait five minutes and try again."};
+const message = messages[new URLSearchParams(location.search).get("error")];
+if (message) { const e = document.getElementById("error"); e.textContent = message; e.hidden = false; }
+// keep a link to one report (/#id) through the login
+document.getElementById("form").action = "/login" + location.hash;
+</script>
+</body>
+</html>

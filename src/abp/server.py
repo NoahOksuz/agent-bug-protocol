@@ -10,9 +10,12 @@ POST /reports/{id}/recheck    re-run the replay on the live shop (SHOP_URL) to p
 GET  /config                  which integrations are configured (booleans) + SHOP_URL
 /runs/...                     job artefacts (keyframes, screenshots, ticket.md, reply.mp3)
 /                             dashboard (static/index.html)
+GET  /track/{token}           customer-safe progress and reply for one report (+ /reply.mp3)
+/login, /logout               when login is on (abp/auth.py)
 """
 from __future__ import annotations
 
+import hmac
 import html
 import json
 import mimetypes
@@ -29,6 +32,7 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
+from abp import auth
 from abp.pipeline.config import ROOT, RUNS_DIR, settings
 from abp.pipeline.models import ReproSteps
 from abp.pipeline.runner import JobStore, RunOptions, run_job
@@ -76,7 +80,7 @@ def _set_env(key: str, value: str) -> None:
     os.environ[key] = value
 
 
-def create_app(runs_dir: Path | None = None) -> FastAPI:
+def create_app(runs_dir: Path | None = None, users_file: Path | None = None) -> FastAPI:
     runs_dir = Path(runs_dir or RUNS_DIR)
     store = JobStore(runs_dir)
     store.load_all()
@@ -94,14 +98,19 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
                 return PlainTextResponse("cross-origin request refused", status_code=403)
         return await call_next(request)
 
+    auth.install(app, users_file or auth.USERS_FILE, STATIC_DIR / "login.html")
+
     @app.post("/reports")
     def create_report(
+        request: Request,
         complaint: str = Form(""),
         video: UploadFile | None = File(None),
         steps_json: str | None = Form(None),
         minimise: bool = Form(True),
         agent: str | None = Form(None),
     ):
+        if auth.is_anonymous(request):  # customers send a recording or a description, nothing else
+            steps_json = agent = None
         has_video = video is not None and bool(video.filename)
         steps = _parse_steps(steps_json) if steps_json and steps_json.strip() else None
         complaint = (complaint or "").strip()
@@ -130,7 +139,7 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
                 shutil.copyfileobj(video.file, f)
             store.event(job.id, "info", f"Saved recording ({video_path.stat().st_size / 1e6:.1f} MB)")
         store.start(job.id, run_job, job.id, video_path, steps, opts, store)
-        return {"job_id": job.id}
+        return {"job_id": job.id, "track": store.track_token(job.id)}
 
     @app.get("/reports")
     def list_reports():
@@ -142,6 +151,30 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
         if snap is None:
             raise HTTPException(404, "no such report")
         return snap
+
+    # ---- what a customer may see of their own report (static/report.html)
+    def _tracked(token: str):
+        job_id = token.partition(".")[0]
+        expected = store.track_token(job_id)
+        if not expected or not hmac.compare_digest(expected.encode(), token.encode()):
+            raise HTTPException(404, "no such report")
+        return store.get(job_id)
+
+    @app.get("/track/{token}")
+    def track(token: str):
+        job = _tracked(token)
+        t = job.ticket
+        number = re.search(r"tickets/(\d+)", (t.ticket_url if t else None) or "")
+        return {"stage": job.stage, "reply": t.reply if t else None, "reference": number.group(1) if number else None,
+                "voice_note": bool(t and t.reply_audio)}
+
+    @app.get("/track/{token}/reply.mp3")
+    def track_voice_note(token: str):
+        job = _tracked(token)
+        path = store.job_dir(job.id) / "reply.mp3"
+        if not (job.ticket and job.ticket.reply_audio and path.is_file()):
+            raise HTTPException(404, "no voice note")
+        return FileResponse(path, media_type="audio/mpeg")
 
     @app.put("/reports/{job_id}/steps")
     def put_steps(job_id: str, body: dict | list = Body(...)):
@@ -227,8 +260,9 @@ def create_app(runs_dir: Path | None = None) -> FastAPI:
         return {"job_id": job_id, "status": "running"}
 
     @app.get("/config")
-    def config():
+    def config(request: Request):
         return {
+            "user": request.state.user,
             "hai": bool(settings.HAI_API_KEY),
             "vlm": bool(settings.VLM_API_KEY),
             "zendesk": zendesk_configured(),

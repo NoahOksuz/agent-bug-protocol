@@ -93,10 +93,29 @@ Replays and shortest-repro trials consume H credits.
 |---|---|
 | `abp demo` | Offline tour with a simulated agent |
 | `abp serve` | Dashboard and API (`/`), customer page (`/report`), voice hotline (`/hotline`) |
+| `abp user` | Add, remove and list dashboard users |
 | `abp shop` | ShopCo, the demo shop with planted bugs |
 | `abp agent` | Create or update the `repro-qa` agent (`--show` prints its spec) |
 
 `abp serve` reads `.env` and writes `runs/` in the directory you start it from (override with `ABP_HOME`).
+
+## Require a login
+
+The dashboard is open by default. To put it behind a login page, create a user and turn login on:
+
+```bash
+uv run abp user add alice        # prompts for a password
+uv run abp serve --login         # or set ABP_LOGIN=1 in .env
+```
+
+Users are managed only from the command line (`abp user add | passwd | remove | list`) and stored, hashed,
+in `users.json` next to your `.env`.
+
+With login on, the dashboard, its API and all report files need a session. **`/report` and `/hotline` stay
+open,** because your customers have no accounts: anyone who can reach them can submit a report, which uses
+your model and agent credits. Customers follow their own report through a private link that shows only
+progress and the reply. Set `ABP_CUSTOMER_PAGES=0` to require a login for those pages too. That also blocks
+uploads from the desktop recorder.
 
 ## Integrations
 
@@ -183,7 +202,7 @@ See [its README](desktop/abp-recorder/README.md) for the privacy model.
 - **The vision model can miss steps,** such as a subtle click, or `50,00` read as `50.00`.
 - **"Not a bug" relies on the site documenting the behaviour,** for example on a Help page.
 - **Bugs without a server error** rest on the agent's judgement alone.
-- **No authentication.** Run it locally and read [SECURITY.md](SECURITY.md) before anything else.
+- **Login is off by default.** Read [SECURITY.md](SECURITY.md) before running it anywhere but your own machine.
 
 ## Development
 
@@ -192,10 +211,10 @@ uv sync && uv run pytest     # offline, no keys needed
 ```
 
 ```
-src/abp/            server, CLI, agent spec
+src/abp/            server, login, CLI, agent spec
 src/abp/pipeline/   keyframes, steps, replay, minimise, tickets, memory, hotline, fixer, runner
 src/abp/shop/       ShopCo, with its planted bugs
-src/abp/static/     dashboard, customer page, hotline
+src/abp/static/     dashboard, login, customer page, hotline
 desktop/            KDE tray recorder (C++/Qt 6)
 scripts/            bench, scenario replay, sample-recording generators
 ```

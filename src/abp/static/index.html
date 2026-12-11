@@ -73,6 +73,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .shop{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:15px;color:var(--ink-2);text-decoration:none}
 a.shop:hover{color:var(--link-hover);text-decoration:underline}
 .shop svg{color:var(--muted);flex:none}
+.logout{height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
 .shop span{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ======================================================================
@@ -689,6 +690,12 @@ details.log>summary small{font-weight:400;color:var(--muted);font-size:15px}
 
 <script>
 "use strict";
+const rawFetch = window.fetch.bind(window);
+window.fetch = async (...args) => {
+  const r = await rawFetch(...args);
+  if (r.status === 401) location.assign("/login" + location.hash);
+  return r;
+};
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1003,7 +1010,9 @@ function renderConfig() {
     : (config.__ok === false ? "" : `<span class="mock off">${ic("flask", {s: 18})}Mock mode off</span>`);
   const shop = safeUrl(config.shop_url)
     ? `<a class="shop" href="${esc(safeUrl(config.shop_url))}" target="_blank" rel="noopener" title="Shop the agent replays on">${ic("globe")}<span>${esc(shopHost(config.shop_url))}</span></a>` : "";
-  $("#hdrEnd").innerHTML = mock + shop;
+  const logout = config.user
+    ? `<form method="post" action="/logout"><button type="submit" class="logout">Log out ${esc(config.user)}</button></form>` : "";
+  $("#hdrEnd").innerHTML = mock + shop + logout;
   if (config.agent) $("#agent").placeholder = `Agent (${config.agent})`;
 }
 async function loadConfig() {

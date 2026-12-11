@@ -135,8 +135,8 @@ $("#form").addEventListener("submit", async ev => {
     const r = await fetch("/reports", {method: "POST", body: fd});
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || "Something went wrong, please try again.");
-    history.replaceState(null, "", `/report?job=${encodeURIComponent(j.job_id)}`);
-    track(j.job_id);
+    history.replaceState(null, "", `/report?job=${encodeURIComponent(j.track)}`);
+    track(j.track);
   } catch (e) {
     $("#err").textContent = e.message; $("#err").hidden = false;
     send.textContent = "Send report"; ready();
@@ -145,7 +145,7 @@ $("#form").addEventListener("submit", async ev => {
 
 // customer-safe progress: only stages, the reply text, the voice note and the reference
 function phase(job) {
-  if (job.ticket && job.ticket.reply) return 4;
+  if (job.reply) return 4;
   const s = job.stage;
   if (s === "queued") return 1;
   if (s === "keyframes" || s === "steps") return 2;
@@ -153,31 +153,40 @@ function phase(job) {
   return 3;
 }
 let timer;
-async function track(id) {
+async function track(token) {
   $("#choose").hidden = true; $("#track").hidden = false;
   const tick = async () => {
     let job;
-    try { job = await (await fetch(`/reports/${encodeURIComponent(id)}`)).json(); } catch { return; }
+    const url = `/track/${encodeURIComponent(token)}`;
+    try {
+      const r = await fetch(url);
+      if (r.status === 404) {
+        clearInterval(timer);
+        $("#steps").hidden = true;
+        $("#trackTitle").textContent = "We can't find that report";
+        $("#trackLede").textContent = "The link may be out of date. Please send your report again.";
+      }
+      if (!r.ok) return;
+      job = await r.json();
+    } catch { return; }
     const p = phase(job);
     document.querySelectorAll("#steps li").forEach((li, i) => {
       li.className = i + 1 < p || (p === 4 && i === 3) ? "ok" : i + 1 === p ? "now" : "";
     });
-    const t = job.ticket;
-    if (t && t.reply) {
+    if (job.reply) {
       clearInterval(timer);
       $("#trackTitle").textContent = "We've looked into it";
       $("#trackLede").textContent = "Here's what we found.";
-      const ref = (t.ticket_url || "").match(/tickets\/(\d+)/);
-      $("#answer").innerHTML = `<div class="reply"><p>${esc(t.reply)}</p>` +
-        (t.reply_audio ? `<audio controls src="/runs/${encodeURIComponent(id)}/${esc(t.reply_audio)}"></audio>` : "") +
-        (ref ? `<p class="ref">Your reference: #${esc(ref[1])}</p>` : "") + `</div>`;
+      $("#answer").innerHTML = `<div class="reply"><p>${esc(job.reply)}</p>` +
+        (job.voice_note ? `<audio controls src="${url}/reply.mp3"></audio>` : "") +
+        (job.reference ? `<p class="ref">Your reference: #${esc(job.reference)}</p>` : "") + `</div>`;
     } else if (job.stage === "error") {
       clearInterval(timer);
       $("#trackTitle").textContent = "Thanks, we've got your report";
       $("#trackLede").textContent = "We couldn't check it automatically, so a member of our team will look at it and get back to you.";
     }
   };
-  await tick(); timer = setInterval(tick, 2500);
+  timer = setInterval(tick, 2500); await tick();
 }
 const qs = new URLSearchParams(location.search).get("job");
 if (qs) track(qs);

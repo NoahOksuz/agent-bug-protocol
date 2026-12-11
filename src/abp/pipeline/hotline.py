@@ -24,10 +24,11 @@ from typing import Any
 
 import httpx
 import openai
-from fastapi import File, Form, HTTPException, UploadFile
+from fastapi import File, Form, HTTPException, UploadFile, Request
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
+from abp.auth import is_anonymous
 from abp.pipeline.config import settings
 from abp.pipeline.models import ReproSteps
 from abp.pipeline.steps import ACTION_ALIASES, _create, _normalise, extract_json  # noqa: F401  (shared prompt style)
@@ -408,7 +409,7 @@ def submit_call(store, history: list[dict], *, minimise: bool = True, agent: str
     store.event(job.id, "info", f"Hotline call with Ava ({caller_turns(history)} caller turns, {channel}); "
                                 f"extracted {len(steps.steps)} steps: {steps.summary}")
     store.start(job.id, run_job, job.id, None, steps, opts, store)
-    return {"job_id": job.id, "url": f"/#{job.id}", "complaint": complaint,
+    return {"job_id": job.id, "track": store.track_token(job.id), "url": f"/#{job.id}", "complaint": complaint,
             "steps": steps.model_dump(mode="json")}
 
 
@@ -459,8 +460,10 @@ def register_routes(app, store, static_dir) -> None:
                 "audio": tts_data_url(nxt["say"]), "history": hist}
 
     @app.post("/hotline/end")
-    def hotline_end(history: str = Form("[]"), minimise: bool = Form(True), agent: str | None = Form(None),
-                    channel: str = Form("push-to-talk")):
+    def hotline_end(request: Request, history: str = Form("[]"), minimise: bool = Form(True),
+                    agent: str | None = Form(None), channel: str = Form("push-to-talk")):
+        if is_anonymous(request):
+            agent = None
         hist = normalise_history(history)
         if not caller_words(hist):
             raise HTTPException(400, "the caller hasn't said anything yet")

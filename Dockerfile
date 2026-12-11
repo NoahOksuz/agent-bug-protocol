@@ -12,5 +12,5 @@ USER abp
 WORKDIR /data
 ENV PATH=/app/.venv/bin:$PATH ABP_HOME=/data
 EXPOSE 8000 8001
-# Offline demo by default. The dashboard has no authentication: publish ports on 127.0.0.1 only.
+# Offline demo by default. The demo has no login: publish ports on 127.0.0.1 only.
 CMD ["abp", "demo", "--host", "0.0.0.0"]
